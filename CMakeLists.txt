@@ -88,6 +88,7 @@ add_library(eventora_server_core STATIC
     src/server/net/push.c
     src/server/net/pool.c
     src/server/net/sessions.c
+    src/server/service/accounts.c
     src/server/service/credentials.c
     src/server/storage/account_queries.c
     src/server/storage/database.c
@@ -169,8 +170,10 @@ if(EVENTORA_BUILD_TESTS)
     eventora_add_unit_test(unit_client tests/unit/test_client.c eventora_client)
     eventora_add_unit_test(unit_tcp tests/unit/test_tcp.c eventora_server_core eventora_client)
     eventora_add_unit_test(unit_ping tests/unit/test_ping.c eventora_server_core eventora_client Threads::Threads)
+    eventora_add_unit_test(unit_pool tests/unit/test_pool.c eventora_server_core Threads::Threads)
     eventora_add_unit_test(unit_storage tests/unit/test_storage.c eventora_server_core Threads::Threads)
-    set_tests_properties(unit_tcp unit_ping unit_storage PROPERTIES TIMEOUT 10)
+    eventora_add_unit_test(unit_auth tests/unit/test_auth.c eventora_server_core)
+    set_tests_properties(unit_tcp unit_ping unit_pool unit_storage unit_auth PROPERTIES TIMEOUT 10)
 
     add_test(NAME smoke_server_version COMMAND eventora_server --version)
     add_test(NAME smoke_cli_version COMMAND eventora_cli --version)
