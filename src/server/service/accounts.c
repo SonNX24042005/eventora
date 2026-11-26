@@ -303,6 +303,9 @@ static const command_t commands[] = {
     {"GET_PROFILE", USER, get_profile, 0, {"user_id", "username"}},
     {"UPDATE_PROFILE", USER, update_profile, 0, {"full_name", "email", "bio"}},
     {"CHANGE_PASSWORD", USER, change_password, 2, {"old_password", "new_password"}},
+    {"SEND_FRIEND_REQUEST", USER, eventora_send_friend_request, 0, {"user_id", "username", "message"}},
+    {"RESPOND_FRIEND_REQUEST", USER, eventora_respond_friend_request, 2, {"request_id", "action"}},
+    {"GET_FRIEND_REQUESTS", USER, eventora_get_friend_requests, 0, {"direction", "page", "page_size"}}
 };
 
 static bool dispatch(call_t *c) {
@@ -339,9 +342,20 @@ static bool dispatch(call_t *c) {
                                                sizeof(cmd->keys) / sizeof(*cmd->keys), &unknown)) {
         return invalid(c, unknown);
     }
+    bool target_required = cmd->run == eventora_send_friend_request;
+    if (target_required) {
+        bool has_id = eventora_frame_find_field(&c->request, "user_id") != NULL;
+        bool has_name = eventora_frame_find_field(&c->request, "username") != NULL;
+        if (has_id == has_name) return invalid(c, has_name ? "username" : "user_id");
+    }
     for (size_t i = 0; cmd->keys[i]; ++i) {
         const eventora_field_t *f = eventora_frame_find_field(&c->request, cmd->keys[i]);
         if (f ? !read_field(c, f) : i < cmd->required) return invalid(c, cmd->keys[i]);
+    }
+    if (target_required &&
+        (c->input.user_id == job->identity.user_id ||
+         (*c->input.username && !sqlite3_stricmp(c->input.username, job->identity.username)))) {
+        return reply(c, 400, "CANNOT_TARGET_SELF");
     }
     if (cmd->access == GUEST) strcpy(job->log_username, c->input.username);
     if (!c->db && cmd->run != ping && (cmd->access != ANY || job->identity.user_id)) {
