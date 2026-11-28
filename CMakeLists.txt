@@ -56,6 +56,7 @@ eventora_enable_coverage(eventora_common)
 # 2. Tầng giao thức và đóng khung bản tin dùng chung (protocol)
 add_library(eventora_protocol STATIC
     src/protocol/protocol.c
+    src/protocol/stream.c
 )
 target_include_directories(eventora_protocol PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
