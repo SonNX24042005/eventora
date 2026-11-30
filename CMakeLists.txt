@@ -192,7 +192,10 @@ if(EVENTORA_BUILD_TESTS)
         add_test(NAME integration_accounts
             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_accounts.py
                     $<TARGET_FILE:integration_server_io>)
-        set_tests_properties(integration_accounts PROPERTIES TIMEOUT 75)
+        add_test(NAME integration_friends
+            COMMAND Python3::Interpreter -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_friends.py
+                    $<TARGET_FILE:integration_server_io>)
+        set_tests_properties(integration_accounts integration_friends PROPERTIES TIMEOUT 75)
         add_test(
             NAME schema_check
             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/schema/check_schema.py
