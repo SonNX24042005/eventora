@@ -33,6 +33,9 @@ function(eventora_enable_coverage target_name)
     if(EVENTORA_ENABLE_COVERAGE)
         if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
             target_compile_options(${target_name} PRIVATE -O0 -g --coverage)
+            if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+                target_compile_options(${target_name} PRIVATE -fprofile-update=atomic)
+            endif()
             target_link_options(${target_name} PUBLIC --coverage)
         else()
             message(WARNING "EVENTORA_ENABLE_COVERAGE chỉ hỗ trợ trình biên dịch GCC hoặc Clang")
@@ -66,6 +69,7 @@ eventora_enable_coverage(eventora_protocol)
 # 3. Tầng lõi server (net, storage, service, log sẽ bổ sung dần vào đây)
 add_library(eventora_server_core STATIC
     src/server/server_config.c
+    src/server/log/logger.c
 )
 target_include_directories(eventora_server_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -136,6 +140,7 @@ if(EVENTORA_BUILD_TESTS)
     eventora_add_unit_test(unit_common tests/unit/test_common.c eventora_common)
     eventora_add_unit_test(unit_protocol tests/unit/test_protocol.c eventora_protocol)
     eventora_add_unit_test(unit_server_config tests/unit/test_server_config.c eventora_server_core)
+    eventora_add_unit_test(unit_logger tests/unit/test_logger.c eventora_server_core Threads::Threads)
     eventora_add_unit_test(unit_client tests/unit/test_client.c eventora_client)
 
     add_test(NAME smoke_server_version COMMAND eventora_server --version)
