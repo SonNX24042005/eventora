@@ -5,23 +5,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-static bool invalid(call_t *c, const char *key) {
-    return reply(c, 400, "INVALID_FIELD") && eventora_frame_add_field(&c->reply, "field", key);
-}
-
-static bool read_text(const eventora_field_t *f, char *dest, size_t cap, size_t min, size_t max) {
-    const char *text;
-    size_t len, count;
-    eventora_text_trim(f->value, f->value_len, &text, &len);
-    if (len >= cap || !eventora_utf8_codepoint_count(text, len, &count) ||
-        count < min || count > max) {
-        return false;
-    }
-    memcpy(dest, text, len);
-    dest[len] = 0;
-    return true;
-}
-
 static bool valid_email(const char *email) {
     if (!*email) return true;
     const char *at = strchr(email, '@');
@@ -29,17 +12,6 @@ static bool valid_email(const char *email) {
     const char *domain = at + 1;
     const char *dot = strchr(domain, '.');
     return dot && dot != domain && domain[strlen(domain) - 1] != '.';
-}
-
-static bool read_id(const char *text, int64_t *id) {
-    int64_t n = 0;
-    for (; *text; ++text) {
-        int digit = *text - '0';
-        if (digit < 0 || digit > 9 || n > (INT64_MAX - digit) / 10) return false;
-        n = n * 10 + digit;
-    }
-    *id = n;
-    return n > 0;
 }
 
 static bool read_field(call_t *c, const eventora_field_t *f) {
@@ -312,8 +284,7 @@ static const command_t commands[] = {
 
 static bool dispatch(call_t *c) {
     static const char *const protected_commands[] = {
-        "GET_EVENTS", "GET_EVENT_DETAIL", "GET_EVENT_MEMBERS", "CREATE_EVENT", "UPDATE_EVENT",
-        "DELETE_EVENT", "INVITE_TO_EVENT", "RESPOND_EVENT_INVITATION",
+        "INVITE_TO_EVENT", "RESPOND_EVENT_INVITATION",
         "REQUEST_JOIN_EVENT", "DECIDE_JOIN_REQUEST"
     };
     eventora_job_t *job = c->job;
@@ -334,7 +305,7 @@ static bool dispatch(call_t *c) {
                 return reply(c, 401, "AUTHENTICATION_REQUIRED");
             }
         }
-        return reply(c, 400, "UNKNOWN_COMMAND");
+        return eventora_dispatch_event(c);
     }
     job->command = cmd->name;
     if (cmd->access == GUEST && job->identity.user_id) return reply(c, 400, "ALREADY_AUTHENTICATED");
@@ -386,6 +357,7 @@ static bool push_presence(call_t *c) {
 static bool encode_reply(call_t *c) {
     eventora_tx_buf_t *out = &c->job->reply;
     if (eventora_tx_buf_append_frame(out, &c->reply, EVENTORA_EOL_CRLF) != EVENTORA_TX_OK) return false;
+    if (c->job->status >= 400) return true;
     size_t length;
     const uint8_t *items = eventora_tx_buf_peek(&c->items, &length);
     return !length || eventora_tx_buf_append(out, items, length) == EVENTORA_TX_OK;

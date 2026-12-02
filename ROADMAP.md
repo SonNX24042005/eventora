@@ -85,10 +85,10 @@ flowchart TD
 ### Giai đoạn 4 — tuần 4 (`01/12/2026` – `07/12/2026`): quản lý sự kiện & dựng khung giao diện người dùng
 - **Mục tiêu điểm tính năng**: **+4 điểm** (lũy kế: **16/20**).
 - **Đầu việc cần hoàn thành**:
-  - [ ] `gd04-01` **[1 điểm]** Cài đặt chức năng **tạo mới sự kiện** (thời điểm, địa điểm, phân loại `private` / `public`, mô tả chi tiết).
-  - [ ] `gd04-02` **[1 điểm]** Cài đặt chức năng **lấy danh sách sự kiện** (phân quyền hiển thị đúng giữa sự kiện `public` và sự kiện `private`).
-  - [ ] `gd04-03` **[1 điểm]** Cài đặt chức năng **sửa thông tin sự kiện** (chỉ cho phép người tạo sự kiện chỉnh sửa, trả lỗi `403` nếu không đủ quyền).
-  - [ ] `gd04-04` **[1 điểm]** Cài đặt chức năng **xóa thông tin sự kiện** (kiểm tra quyền sở hữu và dọn dữ liệu lời mời/yêu cầu liên quan).
+  - [x] `gd04-01` **[1 điểm]** Cài đặt chức năng **tạo mới sự kiện** (thời điểm, địa điểm, phân loại `private` / `public`, mô tả chi tiết).
+  - [x] `gd04-02` **[1 điểm]** Cài đặt chức năng **lấy danh sách sự kiện** (phân quyền hiển thị đúng giữa sự kiện `public` và sự kiện `private`).
+  - [x] `gd04-03` **[1 điểm]** Cài đặt chức năng **sửa thông tin sự kiện** (chỉ cho phép người tạo sự kiện chỉnh sửa, trả lỗi `403` nếu không đủ quyền).
+  - [x] `gd04-04` **[1 điểm]** Cài đặt chức năng **xóa thông tin sự kiện** (kiểm tra quyền sở hữu và dọn dữ liệu lời mời/yêu cầu liên quan).
   - [ ] `gd04-05` Khởi dựng giao diện người dùng (UI) ghép nối với lõi mạng `C/C++ client` cho màn hình đăng nhập, bạn bè và danh sách sự kiện.
   - [ ] `gd04-06` Viết unit test cho toàn bộ nghiệp vụ sự kiện, giữ vững `coverage > 90%`.
 - **Kiểm tra kỷ luật tuần 4**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
