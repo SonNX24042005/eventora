@@ -10,6 +10,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(EVENTORA_ENABLE_COVERAGE "Bật cờ --coverage cho các thư viện lõi để đo độ bao phủ" OFF)
 option(EVENTORA_BUILD_TESTS "Biên dịch các bộ unit test và đăng ký CTest" ON)
 option(EVENTORA_ENABLE_WERROR "Coi mọi cảnh báo biên dịch là lỗi (-Werror)" OFF)
+option(EVENTORA_BUILD_UI "Biên dịch giao diện nếu có GTK 4" ON)
 
 find_package(Threads REQUIRED)
 find_package(SQLite3 REQUIRED)
@@ -153,6 +154,30 @@ target_link_libraries(eventora_cli PRIVATE
     eventora_client
 )
 eventora_apply_warnings(eventora_cli)
+
+if(EVENTORA_BUILD_UI)
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(GTK4 QUIET IMPORTED_TARGET gtk4>=4.8)
+    endif()
+    if(TARGET PkgConfig::GTK4)
+        add_library(eventora_desktop STATIC
+            src/ui/channel.c
+            src/ui/window.c
+            src/ui/dashboard.c
+            src/ui/editor.c
+        )
+        target_include_directories(eventora_desktop PUBLIC src/ui)
+        target_link_libraries(eventora_desktop PUBLIC eventora_client PkgConfig::GTK4)
+        eventora_apply_warnings(eventora_desktop)
+        eventora_enable_coverage(eventora_desktop)
+        add_executable(eventora_ui src/ui/main.c)
+        target_link_libraries(eventora_ui PRIVATE eventora_desktop)
+        eventora_apply_warnings(eventora_ui)
+    else()
+        message(WARNING "Thiếu pkg-config hoặc GTK >= 4.8. Bỏ qua eventora_ui, xem docs/RUN_UI.md")
+    endif()
+endif()
 
 # 6. Kiểm thử đơn vị và kiểm chứng lược đồ qua CTest
 if(EVENTORA_BUILD_TESTS)
