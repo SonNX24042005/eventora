@@ -25,18 +25,26 @@ Tài liệu này tóm lược bức tranh tổng thể kiến trúc của hệ t
 
 `GET_FRIENDS` lấy danh sách tài khoản đang trực tuyến một lần cho mỗi yêu cầu, xếp bạn trực tuyến lên trước và phân trang sau khi lọc. `GET_FRIEND_REQUESTS` trả lời mời đang chờ theo chiều `INCOMING` hoặc `OUTGOING`, mới nhất trước. Chạy `ctest --test-dir build -R integration_friends --output-on-failure` để kiểm tra cả năm lệnh qua TCP. Bài kiểm thử tạo dữ liệu sự kiện trực tiếp trong SQLite tạm để kiểm tra việc thu hồi lời mời khi hủy kết bạn.
 
+### Quản lý sự kiện và giao diện ở giai đoạn 4
+
+`src/server/service/events.c` kiểm tra tham số và quyền truy cập cho sáu lệnh sự kiện. `src/server/storage/event_queries.c` dùng chung điều kiện hiển thị cho danh sách, chi tiết, thành viên, sửa và xóa. Người không thấy sự kiện riêng tư nhận `404`. Người xem được sự kiện nhưng không phải chủ nhận `403` nếu sửa hoặc xóa. Khi phân trang, số lượng và các dòng `ITEM` được đọc trong cùng giao dịch.
+
+Khi tạo sự kiện, server lưu sự kiện và vai trò người tổ chức trong cùng giao dịch. Khi chuyển sang riêng tư, server xóa yêu cầu đang chờ và lời mời do thành viên gửi. Khi xóa sự kiện, SQLite tự xóa các bản ghi liên quan qua khóa ngoại. Sau khi giao dịch thành công, server tạo các thông báo `112`, `114`, `120` hoặc `121` và chuyển tới đúng phiên đang trực tuyến.
+
+`src/ui/window.c` quản lý phiên và chuyển màn hình. `src/ui/dashboard.c` hiển thị bạn bè và sự kiện. `src/ui/editor.c` xử lý biểu mẫu sự kiện. Trong `src/ui/channel.c`, một cặp socket nội bộ nối GTK với `eventora_client_run_configured()`. Lõi C chạy trên luồng riêng, dùng `poll()` để chờ lệnh và nhận dữ liệu TCP như CLI. Luồng GTK đọc phản hồi qua `g_unix_fd_add()`, xử lý riêng thông báo `1xx` và đợi đủ số dòng `ITEM` trước khi mở lại thao tác cho người dùng. Xem [quy tắc luồng của GTK 4](https://docs.gtk.org/gtk4/section-threading.html) và [hướng dẫn chạy](./RUN_UI.md).
+
 Để kiểm tra riêng các lệnh tài khoản qua TCP, chạy `ctest --test-dir build -R integration_accounts --output-on-failure` sau khi biên dịch. Bài kiểm thử dùng cổng cục bộ do hệ điều hành chọn và tệp SQLite tạm. Phiên bản hiện tại dùng TCP thuần, vì vậy hãy dùng mật khẩu mẫu trong môi trường thử nghiệm.
 
 ```mermaid
 flowchart LR
     subgraph Clients["Phía client"]
         CLI["eventora_cli (poll STDIN + socket)"]
-        UI["Giao diện UI (dự kiến GĐ 4-5)"]
+        UI["eventora_ui (GTK 4 + socketpair)"]
         LibClient["libeventora_client (framing, auto PING 60s, tách 1xx)"]
         Tools["nc / telnet / load_tester"]
 
         CLI --> LibClient
-        UI -.-> LibClient
+        UI --> LibClient
     end
 
     subgraph Server["Tiến trình eventora_server"]
@@ -138,15 +146,15 @@ flowchart TD
     subgraph Executables["Chương trình thực thi"]
         ServerBin["eventora_server (src/server/main.c)"]
         CliBin["eventora_cli (src/cli/main.c)"]
-        UiBin["UI ứng dụng (dự kiến GĐ 4-5)"]
+        UiBin["eventora_ui (src/ui/main.c)"]
     end
 
     subgraph CoreLibs["Thư viện tĩnh nội bộ"]
         subgraph ServerCore["eventora_server_core (src/server/)"]
             SrvCfg["server_config.c (đã có)"]
             SrvNet["net/ - poll, kết nối TCP, nhóm luồng"]
-            SrvSvc["service/ - tài khoản, hồ sơ, phiên và bạn bè"]
-            SrvStore["storage/ - SQLite, người dùng, quan hệ và số liệu đăng nhập"]
+            SrvSvc["service/ - tài khoản, hồ sơ, phiên, bạn bè và sự kiện"]
+            SrvStore["storage/ - SQLite, người dùng, quan hệ, sự kiện và số liệu đăng nhập"]
             SrvLog["log/ - ghi log bất đồng bộ"]
 
             SrvCfg --> SrvNet
@@ -158,12 +166,14 @@ flowchart TD
             SrvStore -.-> SrvLog
         end
 
+        Desktop["eventora_desktop (src/ui/)"]
         ClientLib["eventora_client (src/client/)"]
         ProtoLib["eventora_protocol (src/protocol/)"]
         CommonLib["eventora_common (src/common/clock.c, config.h)"]
     end
 
     subgraph External["Thư viện hệ thống"]
+        Gtk["GTK 4 >= 4.8"]
         Threads["pthread"]
         SQLite["SQLite3 >= 3.37"]
         OpenSSL["OpenSSL Crypto + SSL"]
@@ -177,7 +187,9 @@ flowchart TD
 
     ServerBin --> ServerCore
     CliBin --> ClientLib
-    UiBin -.-> ClientLib
+    UiBin --> Desktop
+    Desktop --> ClientLib
+    Desktop --> Gtk
 
     ServerCore --> ProtoLib
     ServerCore --> CommonLib
