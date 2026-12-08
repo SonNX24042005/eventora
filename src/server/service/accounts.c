@@ -34,6 +34,7 @@ static bool read_field(call_t *c, const eventora_field_t *f) {
     if (!strcmp(f->key, "message")) return read_text(f, c->message, sizeof(c->message), 0, 200);
     if (!strcmp(f->key, "keyword")) return read_text(f, c->keyword, sizeof(c->keyword), 1, 50);
     if (!strcmp(f->key, "request_id")) return read_id(f->value, &c->request_id);
+    if (!strcmp(f->key, "event_id")) return read_id(f->value, &c->event_id);
     if (!strcmp(f->key, "page")) return read_id(f->value, &c->page);
     if (!strcmp(f->key, "page_size")) {
         return read_id(f->value, &c->page_size) && c->page_size <= EVENTORA_MAX_PAGE_SIZE;
@@ -279,14 +280,15 @@ static const command_t commands[] = {
     {"RESPOND_FRIEND_REQUEST", USER, eventora_respond_friend_request, 2, {"request_id", "action"}},
     {"UNFRIEND", USER, eventora_unfriend, 0, {"user_id", "username"}},
     {"GET_FRIENDS", USER, eventora_get_friends, 0, {"filter_status", "keyword", "page", "page_size"}},
-    {"GET_FRIEND_REQUESTS", USER, eventora_get_friend_requests, 0, {"direction", "page", "page_size"}}
+    {"GET_FRIEND_REQUESTS", USER, eventora_get_friend_requests, 0, {"direction", "page", "page_size"}},
+    {"INVITE_TO_EVENT", USER, eventora_invite_to_event, 1, {"event_id", "user_id", "username"}},
+    {"RESPOND_EVENT_INVITATION", USER, eventora_respond_event_invitation, 2, {"event_id", "action"}},
+    {"REQUEST_JOIN_EVENT", USER, eventora_request_join_event, 1, {"event_id", "message"}},
+    {"DECIDE_JOIN_REQUEST", USER, eventora_decide_join_request, 2,
+     {"event_id", "action", "user_id", "username"}}
 };
 
 static bool dispatch(call_t *c) {
-    static const char *const protected_commands[] = {
-        "INVITE_TO_EVENT", "RESPOND_EVENT_INVITATION",
-        "REQUEST_JOIN_EVENT", "DECIDE_JOIN_REQUEST"
-    };
     eventora_job_t *job = c->job;
     if (eventora_frame_decode_request(job->line, job->len, &c->request) != EVENTORA_FRAME_OK) {
         job->command = "DECODE";
@@ -299,14 +301,7 @@ static bool dispatch(call_t *c) {
             break;
         }
     }
-    if (!cmd) {
-        for (size_t i = 0; i < sizeof(protected_commands) / sizeof(*protected_commands); ++i) {
-            if (!job->identity.user_id && !strcmp(c->request.head, protected_commands[i])) {
-                return reply(c, 401, "AUTHENTICATION_REQUIRED");
-            }
-        }
-        return eventora_dispatch_event(c);
-    }
+    if (!cmd) return eventora_dispatch_event(c);
     job->command = cmd->name;
     if (cmd->access == GUEST && job->identity.user_id) return reply(c, 400, "ALREADY_AUTHENTICATED");
     if (cmd->access == USER && !job->identity.user_id) return reply(c, 401, "AUTHENTICATION_REQUIRED");
@@ -315,17 +310,17 @@ static bool dispatch(call_t *c) {
                                                sizeof(cmd->keys) / sizeof(*cmd->keys), &unknown)) {
         return invalid(c, unknown);
     }
-    bool target_required = cmd->run == eventora_send_friend_request || cmd->run == eventora_unfriend;
-    if (target_required) {
-        bool has_id = eventora_frame_find_field(&c->request, "user_id") != NULL;
-        bool has_name = eventora_frame_find_field(&c->request, "username") != NULL;
-        if (has_id == has_name) return invalid(c, has_name ? "username" : "user_id");
-    }
+    bool other_user = cmd->run == eventora_send_friend_request || cmd->run == eventora_unfriend ||
+                      cmd->run == eventora_invite_to_event;
     for (size_t i = 0; cmd->keys[i]; ++i) {
         const eventora_field_t *f = eventora_frame_find_field(&c->request, cmd->keys[i]);
+        if ((other_user || cmd->run == eventora_decide_join_request) && !strcmp(cmd->keys[i], "user_id")) {
+            bool has_name = eventora_frame_find_field(&c->request, "username") != NULL;
+            if ((f != NULL) == has_name) return invalid(c, has_name ? "username" : "user_id");
+        }
         if (f ? !read_field(c, f) : i < cmd->required) return invalid(c, cmd->keys[i]);
     }
-    if (target_required &&
+    if (other_user &&
         (c->input.user_id == job->identity.user_id ||
          (*c->input.username && !sqlite3_stricmp(c->input.username, job->identity.username)))) {
         return reply(c, 400, "CANNOT_TARGET_SELF");

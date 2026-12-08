@@ -133,22 +133,45 @@ int eventora_events_page(sqlite3 *db, const eventora_event_filter_t *q, int64_t 
     return rc == SQLITE_DONE ? SQLITE_OK : rc;
 }
 
+static int member_row(sqlite3_stmt *s, eventora_member_t *m) {
+    m->id = sqlite3_column_int64(s, 0);
+    m->updated = sqlite3_column_int64(s, 5);
+    m->invited_by = sqlite3_column_int64(s, 6);
+    if (text_column(s, 1, m->username, sizeof(m->username)) ||
+        text_column(s, 2, m->full_name, sizeof(m->full_name)) ||
+        text_column(s, 3, m->role, sizeof(m->role)) ||
+        text_column(s, 4, m->status, sizeof(m->status)) ||
+        text_column(s, 7, m->message, sizeof(m->message))) return SQLITE_CORRUPT;
+    return SQLITE_OK;
+}
+
+int eventora_member_get(sqlite3 *db, int64_t event_id, int64_t id, const char *username,
+                        eventora_member_t *out) {
+    const char *sql =
+        "SELECT u.user_id,u.username,u.full_name,coalesce(p.role,''),coalesce(p.status,'NONE'),"
+        " p.updated_at,p.invited_by,coalesce(p.message,'') FROM users u"
+        " LEFT JOIN event_participants p ON p.user_id=u.user_id AND p.event_id=?1"
+        " WHERE u.user_id=?2 OR u.username=?3";
+    sqlite3_stmt *s = NULL;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &s, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_bind_int64(s, 1, event_id);
+    if (rc == SQLITE_OK) rc = id ? sqlite3_bind_int64(s, 2, id)
+                                 : sqlite3_bind_text(s, 3, username, -1, SQLITE_STATIC);
+    if (rc == SQLITE_OK) rc = sqlite3_step(s);
+    if (rc == SQLITE_ROW) rc = member_row(s, out);
+    else if (rc == SQLITE_DONE) rc = SQLITE_NOTFOUND;
+    sqlite3_finalize(s);
+    return rc;
+}
+
 int eventora_members_page(sqlite3 *db, const eventora_event_filter_t *q, int64_t *total,
                           bool (*append)(void *, const eventora_member_t *), void *ctx) {
     sqlite3_stmt *s = NULL;
     int rc = prepare_page(db, q, true, total, &s);
     while (rc == SQLITE_OK && s && (rc = sqlite3_step(s)) == SQLITE_ROW) {
-        eventora_member_t m = {.id = sqlite3_column_int64(s, 0), .updated = sqlite3_column_int64(s, 5),
-                               .invited_by = sqlite3_column_int64(s, 6)};
-        if (text_column(s, 1, m.username, sizeof(m.username)) ||
-            text_column(s, 2, m.full_name, sizeof(m.full_name)) ||
-            text_column(s, 3, m.role, sizeof(m.role)) ||
-            text_column(s, 4, m.status, sizeof(m.status)) ||
-            text_column(s, 7, m.message, sizeof(m.message))) {
-            rc = SQLITE_CORRUPT;
-            break;
-        }
-        rc = append(ctx, &m) ? SQLITE_OK : SQLITE_NOMEM;
+        eventora_member_t m;
+        rc = member_row(s, &m);
+        if (rc == SQLITE_OK && !append(ctx, &m)) rc = SQLITE_NOMEM;
     }
     sqlite3_finalize(s);
     return rc == SQLITE_DONE ? SQLITE_OK : rc;
@@ -159,6 +182,26 @@ static int finish_change(sqlite3_stmt *s, int rc) {
     if (rc == SQLITE_DONE) rc = sqlite3_changes(sqlite3_db_handle(s)) == 1 ? SQLITE_OK : SQLITE_NOTFOUND;
     sqlite3_finalize(s);
     return rc;
+}
+
+/* Q7 giữ nguyên thời điểm tạo và không thay đổi vai trò của chủ sự kiện. */
+int eventora_member_save(sqlite3 *db, int64_t event_id, const eventora_member_t *m) {
+    const char *sql =
+        "INSERT INTO event_participants(event_id,user_id,role,status,invited_by,message,created_at,updated_at)"
+        " VALUES(?1,?2,'PARTICIPANT',?3,?4,?5,?6,?6)"
+        " ON CONFLICT(event_id,user_id) DO UPDATE SET status=excluded.status,"
+        " invited_by=excluded.invited_by,message=excluded.message,updated_at=excluded.updated_at"
+        " WHERE role='PARTICIPANT'";
+    sqlite3_stmt *s = NULL;
+    int rc = sqlite3_prepare_v2(db, sql, -1, &s, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_bind_int64(s, 1, event_id);
+    if (rc == SQLITE_OK) rc = sqlite3_bind_int64(s, 2, m->id);
+    if (rc == SQLITE_OK) rc = sqlite3_bind_text(s, 3, m->status, -1, SQLITE_STATIC);
+    if (rc == SQLITE_OK) rc = m->invited_by ? sqlite3_bind_int64(s, 4, m->invited_by)
+                                            : sqlite3_bind_null(s, 4);
+    if (rc == SQLITE_OK) rc = sqlite3_bind_text(s, 5, m->message, -1, SQLITE_STATIC);
+    if (rc == SQLITE_OK) rc = sqlite3_bind_int64(s, 6, m->updated);
+    return finish_change(s, rc);
 }
 
 static int save_event(sqlite3 *db, const eventora_event_t *e, bool create) {

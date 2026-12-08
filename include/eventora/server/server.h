@@ -14,6 +14,9 @@ typedef struct eventora_server_config {
     size_t max_clients;
     const char *db_path;
     const char *log_path;
+    bool tls;
+    const char *cert_file;
+    const char *key_file;
 } eventora_server_config_t;
 
 /* Khởi tạo cấu hình server với các giá trị mặc định */

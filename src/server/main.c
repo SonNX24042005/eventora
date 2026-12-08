@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "eventora/common/config.h"
+#include "eventora/common/options.h"
 #include "eventora/protocol/protocol.h"
 #include "eventora/server/server.h"
 
@@ -13,7 +14,8 @@
 #include <unistd.h>
 
 static void print_usage(void) {
-    printf("Cách dùng: eventora_server [--version | --help]\n");
+    printf("Cách dùng: eventora_server " EVENTORA_SERVER_OPTIONS "\n"
+           "          eventora_server --help | --version\n");
 }
 
 int main(int argc, char **argv) {
@@ -25,15 +27,20 @@ int main(int argc, char **argv) {
         print_usage();
         return 0;
     }
-    if (argc > 1) {
-        fprintf(stderr, "Tham số không hợp lệ: %s\n", argv[1]);
+    eventora_options_t options;
+    if (!eventora_parse_options(&options, argc, argv, true)) {
+        fprintf(stderr, "Tham số server không hợp lệ. TLS cần cả --cert và --key.\n");
         print_usage();
         return 2;
     }
-
     eventora_server_config_t cfg = eventora_server_config_default();
+    if (options.host) cfg.bind_addr = options.host;
+    if (options.port) cfg.port = options.port;
+    cfg.tls = options.tls;
+    cfg.cert_file = options.cert;
+    cfg.key_file = options.key;
     if (!eventora_server_config_validate(&cfg)) {
-        fprintf(stderr, "Cấu hình mặc định không hợp lệ\n");
+        fprintf(stderr, "Cấu hình server không hợp lệ\n");
         return 1;
     }
 

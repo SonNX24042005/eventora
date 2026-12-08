@@ -35,6 +35,11 @@ int eventora_events_page(sqlite3 *db, const eventora_event_filter_t *q, int64_t 
                          bool (*append)(void *, const eventora_event_t *), void *ctx);
 int eventora_members_page(sqlite3 *db, const eventora_event_filter_t *q, int64_t *total,
                           bool (*append)(void *, const eventora_member_t *), void *ctx);
+/* Tra theo đúng một trong id và username. NONE là tài khoản chưa có quan hệ
+ * với sự kiện, SQLITE_NOTFOUND là không có tài khoản. */
+int eventora_member_get(sqlite3 *db, int64_t event_id, int64_t id, const char *username,
+                        eventora_member_t *out);
+int eventora_member_save(sqlite3 *db, int64_t event_id, const eventora_member_t *member);
 int eventora_event_insert(sqlite3 *db, eventora_event_t *row);
 int eventora_event_update(sqlite3 *db, const eventora_event_t *row);
 int eventora_event_delete(sqlite3 *db, int64_t id);

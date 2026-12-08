@@ -16,7 +16,7 @@ typedef struct {
     eventora_frame_t request;
     eventora_frame_t reply;
     eventora_tx_buf_t items;
-    int64_t request_id;
+    int64_t request_id, event_id;
     char message[200 * 4 + 1];
     char keyword[50 * 4 + 1];
     int64_t page, page_size;
@@ -98,6 +98,10 @@ static inline bool list_header(call_t *c, int64_t total, int64_t count) {
 }
 
 bool eventora_dispatch_event(call_t *c);
+bool eventora_invite_to_event(call_t *c);
+bool eventora_respond_event_invitation(call_t *c);
+bool eventora_request_join_event(call_t *c);
+bool eventora_decide_join_request(call_t *c);
 
 bool eventora_send_friend_request(call_t *c);
 bool eventora_respond_friend_request(call_t *c);

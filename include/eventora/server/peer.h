@@ -9,6 +9,7 @@
 
 typedef enum {
     EVENTORA_OPEN,
+    EVENTORA_HANDSHAKE,
     EVENTORA_EOF,
     EVENTORA_OVERSIZE,
     EVENTORA_IDLE,
@@ -20,6 +21,10 @@ typedef enum {
 typedef struct eventora_peer {
     eventora_rx_buf_t rx;
     eventora_tx_buf_t tx;
+    struct ssl_st *tls;
+    size_t tls_write_len;
+    short tls_write_wait;
+    bool tls_read_wants_write;
     int64_t deadline_ms;
     int64_t started_ms;
     struct sockaddr_storage remote;
