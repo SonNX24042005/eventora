@@ -3,7 +3,7 @@
 #include "eventora/common/config.h"
 
 eventora_server_config_t eventora_server_config_default(void) {
-    eventora_server_config_t cfg;
+    eventora_server_config_t cfg = {0};
     cfg.bind_addr = EVENTORA_DEFAULT_BIND_ADDR;
     cfg.port = (uint16_t)EVENTORA_DEFAULT_PORT;
     cfg.thread_pool_size = EVENTORA_THREAD_POOL_SIZE;
@@ -40,5 +40,6 @@ bool eventora_server_config_validate(const eventora_server_config_t *cfg) {
     if (cfg->log_path == NULL || cfg->log_path[0] == '\0') {
         return false;
     }
-    return true;
+    if (cfg->tls) return cfg->cert_file && *cfg->cert_file && cfg->key_file && *cfg->key_file;
+    return !cfg->cert_file && !cfg->key_file;
 }

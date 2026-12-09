@@ -16,6 +16,8 @@ typedef struct eventora_client_config {
     const char *host;
     uint16_t port;
     uint32_t ping_interval_sec;
+    bool tls;
+    const char *ca_file;
 } eventora_client_config_t;
 
 /* Khởi tạo cấu hình mặc định cho libeventora_client */
@@ -24,11 +26,15 @@ eventora_client_config_t eventora_client_config_default(void);
 /* Kiểm tra tính hợp lệ của cấu hình client */
 bool eventora_client_config_validate(const eventora_client_config_t *cfg);
 
-/* Kết nối TCP đến địa chỉ IPv4 trong cấu hình. Bên gọi đóng socket sau khi
+/* CLI và GTK dùng chung tham số. argv phải còn hiệu lực trong suốt phiên. */
+bool eventora_client_options(eventora_client_config_t *cfg, int argc, char **argv);
+
+/* Mở TCP tới IPv4 hoặc tên máy. Khi bật TLS, run_configured và run_with_push
+ * xác thực server trước khi chuyển dữ liệu. Bên gọi đóng socket sau khi
  * dùng. Trả về -1 và đặt errno nếu không kết nối được. */
 int eventora_client_connect(const eventora_client_config_t *cfg);
 
-/* Đọc từng lệnh từ input_fd và hiển thị phản hồi đến khi server đóng.
+/* Phiên TCP thuần. Với TLS, dùng eventora_client_run_configured() bên dưới.
  * Bên gọi vẫn sở hữu socket, đầu vào và đầu ra. */
 bool eventora_client_run(int fd, int input_fd, FILE *output);
 

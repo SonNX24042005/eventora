@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "eventora/server/server.h"
+#include "eventora/common/tls.h"
 #include "eventora/server/push.h"
 #include "eventora/server/log.h"
 #include "eventora/server/storage.h"
@@ -25,6 +26,7 @@ typedef struct {
     eventora_pool_t *pool;
     eventora_sessions_t *sessions;
     eventora_logger_t *logger;
+    SSL_CTX *tls;
 } reactor_t;
 
 static int64_t monotonic_ms(void) {
@@ -147,7 +149,10 @@ static void reject_busy(reactor_t *r, int fd, eventora_log_level_t level) {
         .command = "ACCEPT"
     };
     eventora_logger_log(r->logger, EVENTORA_LOG_NONBLOCK, &record);
-    if (fd >= 0) {
+    if (fd >= 0 && r->tls) {
+        /* Chưa bắt tay nên không thể gửi 503 qua kênh đã xác thực. */
+        close(fd);
+    } else if (fd >= 0) {
         const char busy[] = "503|SERVER_BUSY\r\n";
         send(fd, busy, sizeof(busy) - 1, MSG_NOSIGNAL);
         close(fd);
@@ -190,7 +195,19 @@ static bool accept_ready(reactor_t *r, size_t max_clients) {
             reject_busy(r, fd, EVENTORA_LOG_CRITICAL);
             continue;
         }
-        eventora_peer_init(peer, monotonic_ms(), r->pool, ++r->next_id, slot);
+        int64_t now = monotonic_ms();
+        eventora_peer_init(peer, now, r->pool, ++r->next_id, slot);
+        if (r->tls) {
+            peer->tls = SSL_new(r->tls);
+            if (!peer->tls || SSL_set_fd(peer->tls, fd) != 1) {
+                eventora_peer_destroy(peer);
+                free(peer);
+                reject_busy(r, fd, EVENTORA_LOG_ERROR);
+                continue;
+            }
+            peer->state = EVENTORA_HANDSHAKE;
+            peer->deadline_ms = now + EVENTORA_TLS_TIMEOUT_MS;
+        }
         socklen_t remote_size = sizeof(peer->remote);
         getpeername(fd, (struct sockaddr *)&peer->remote, &remote_size);
         peer->sessions = r->sessions;
@@ -212,6 +229,7 @@ static int next_timeout(const reactor_t *r) {
     int64_t now = monotonic_ms();
     for (size_t i = FIRST_PEER; i < r->end; ++i) {
         if (r->peers[i]) {
+            if (r->peers[i]->dirty) return 0;
             int64_t left = r->peers[i]->deadline_ms - now;
             if (timeout < 0 || left < timeout) {
                 timeout = left <= 0 ? 0 : (int)left;
@@ -283,6 +301,14 @@ int eventora_server_run(int listener, int stop_fd, const eventora_server_config_
         return 1;
     }
     reactor_t r = {.end = FIRST_PEER, .reserve = -1};
+    if (cfg->tls) {
+        r.tls = eventora_tls_server_context(cfg->cert_file, cfg->key_file);
+        if (!r.tls) {
+            fprintf(stderr, "Không thể khởi tạo TLS. Kiểm tra chứng chỉ và khóa riêng của server.\n");
+            close(listener);
+            return 1;
+        }
+    }
     int result = 1;
     r.sockets[LISTENER] = (struct pollfd){.fd = listener, .events = POLLIN};
     r.sockets[STOP] = (struct pollfd){.fd = stop_fd, .events = POLLIN};
@@ -309,7 +335,8 @@ int eventora_server_run(int listener, int stop_fd, const eventora_server_config_
     }
     if (r.pool && r.logger && r.reserve >= 0) {
         r.sockets[WAKE] = (struct pollfd){.fd = eventora_pool_fd(r.pool), .events = POLLIN};
-        printf("Server đang lắng nghe TCP tại %s:%u\n", cfg->bind_addr, (unsigned)cfg->port);
+        printf("Server đang lắng nghe %s tại %s:%u\n", r.tls ? "TLS" : "TCP",
+               cfg->bind_addr, (unsigned)cfg->port);
         fflush(stdout);
         result = run_loop(&r, cfg->max_clients);
     }
@@ -331,5 +358,6 @@ int eventora_server_run(int listener, int stop_fd, const eventora_server_config_
     if (r.logger) {
         eventora_logger_destroy(r.logger);
     }
+    SSL_CTX_free(r.tls);
     return result;
 }

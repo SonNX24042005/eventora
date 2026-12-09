@@ -1,4 +1,6 @@
 #include "eventora/server/peer.h"
+#include "eventora/common/tls.h"
+#include <openssl/err.h>
 
 #include <errno.h>
 #include <string.h>
@@ -6,6 +8,10 @@
 
 void eventora_peer_init(eventora_peer_t *peer, int64_t now_ms, eventora_pool_t *pool,
                         uint64_t conn_id, size_t slot) {
+    peer->tls = NULL;
+    peer->tls_write_len = 0;
+    peer->tls_write_wait = 0;
+    peer->tls_read_wants_write = false;
     eventora_rx_buf_init(&peer->rx);
     eventora_tx_buf_init(&peer->tx, EVENTORA_MAX_TX_BUFFER);
     peer->deadline_ms = now_ms + EVENTORA_ANON_IDLE_TIMEOUT_SEC * 1000;
@@ -33,6 +39,7 @@ void eventora_peer_destroy(eventora_peer_t *peer) {
     while (peer->queued) {
         eventora_job_free(pop_job(peer));
     }
+    SSL_free(peer->tls);
     eventora_tx_buf_destroy(&peer->tx);
 }
 
@@ -42,6 +49,12 @@ static void begin_close(eventora_peer_t *peer, eventora_peer_state_t state, int6
 }
 
 void eventora_peer_shutdown(eventora_peer_t *peer, int64_t now_ms) {
+    if (peer->state == EVENTORA_HANDSHAKE) {
+        peer->close_reason = "SERVER_SHUTDOWN";
+        peer->state = EVENTORA_DRAINING;
+        peer->deadline_ms = now_ms;
+        return;
+    }
     if (peer->state == EVENTORA_OPEN || peer->state == EVENTORA_EOF) {
         peer->close_reason = "SERVER_SHUTDOWN";
         begin_close(peer, EVENTORA_SHUTDOWN, now_ms);
@@ -144,12 +157,57 @@ static bool split_lines(eventora_peer_t *peer, int64_t now_ms) {
     return true;
 }
 
+/* Một bước bắt tay cho mỗi lượt poll. Không đọc lệnh khi TLS chưa sẵn sàng. */
+static bool handshake(eventora_peer_t *peer, struct pollfd *socket, int64_t now) {
+    ERR_clear_error();
+    int rc = SSL_accept(peer->tls);
+    if (rc != 1) {
+        socket->events = eventora_tls_want(SSL_get_error(peer->tls, rc));
+        if (!socket->events) peer->close_reason = "TLS_HANDSHAKE_FAILED";
+        return socket->events != 0;
+    }
+    peer->state = EVENTORA_OPEN;
+    peer->deadline_ms = now + EVENTORA_ANON_IDLE_TIMEOUT_SEC * 1000;
+    socket->events = POLLIN;
+    return true;
+}
+
+/* tx có thể được cấp phát lại hoặc nối thêm thông báo khi đang chờ poll.
+ * Giữ nguyên số byte đầu đã đưa cho SSL_write tới khi ghi xong. */
+static int64_t tls_send(void *ctx, const void *data, size_t len, int *error) {
+    eventora_peer_t *peer = ctx;
+    if (!peer->tls_write_len) peer->tls_write_len = len > 16384 ? 16384 : len;
+    ERR_clear_error();
+    int n = SSL_write(peer->tls, data, (int)peer->tls_write_len);
+    if (n > 0) {
+        peer->tls_write_len = 0;
+        peer->tls_write_wait = 0;
+        return n;
+    }
+    peer->tls_write_wait = eventora_tls_want(SSL_get_error(peer->tls, n));
+    *error = peer->tls_write_wait ? EAGAIN : EIO;
+    return -1;
+}
+
 static bool receive_lines(eventora_peer_t *peer, int fd) {
     eventora_rx_buf_t *rx = &peer->rx;
     size_t avail = eventora_rx_buf_avail(rx);
-    ssize_t n = recv(fd, eventora_rx_buf_write_ptr(rx), avail < 8192 ? avail : 8192, 0);
-    if (n < 0) {
-        return errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK;
+    size_t len = avail < 8192 ? avail : 8192;
+    ssize_t n;
+    if (peer->tls) {
+        peer->tls_read_wants_write = false;
+        ERR_clear_error();
+        n = SSL_read(peer->tls, eventora_rx_buf_write_ptr(rx), (int)len);
+        if (n <= 0) {
+            int error = SSL_get_error(peer->tls, (int)n);
+            peer->tls_read_wants_write = error == SSL_ERROR_WANT_WRITE;
+            if (peer->tls_read_wants_write || error == SSL_ERROR_WANT_READ) return true;
+            if (error != SSL_ERROR_ZERO_RETURN) return false;
+            n = 0;
+        }
+    } else {
+        n = recv(fd, eventora_rx_buf_write_ptr(rx), len, 0);
+        if (n < 0) return errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK;
     }
     if (!n) {
         /* Client chỉ đóng chiều gửi. Còn lệnh đang chạy thì giữ hạn chờ của phiên. */
@@ -179,18 +237,26 @@ bool eventora_peer_step(eventora_peer_t *peer, struct pollfd *socket, int64_t no
         return false;
     }
     if (now_ms >= peer->deadline_ms) {
+        if (peer->state == EVENTORA_HANDSHAKE) peer->close_reason = "TLS_HANDSHAKE_TIMEOUT";
         if (peer->state != EVENTORA_OPEN) {
             return false;
         }
         peer->close_reason = "IDLE_TIMEOUT";
         begin_close(peer, EVENTORA_IDLE, now_ms);
     }
-    if (peer->state == EVENTORA_OPEN && (socket->revents & POLLIN) &&
-        !inbox_full(peer) && !receive_lines(peer, socket->fd)) {
-        return false;
+    if (peer->state == EVENTORA_HANDSHAKE) {
+        if (!handshake(peer, socket, now_ms)) return false;
+        if (peer->state == EVENTORA_HANDSHAKE) return true;
     }
-    if (peer->state == EVENTORA_OPEN && !split_lines(peer, now_ms)) {
-        return false;
+    if (peer->state == EVENTORA_OPEN && !split_lines(peer, now_ms)) return false;
+    bool readable = socket->revents & (peer->tls_read_wants_write ? POLLOUT : POLLIN);
+    while (peer->state == EVENTORA_OPEN && !peer->tls_write_wait && !inbox_full(peer) &&
+           (readable || (peer->tls && SSL_pending(peer->tls) > 0))) {
+        if (!receive_lines(peer, socket->fd)) return false;
+        if (peer->tls_read_wants_write) break;
+        if (peer->state == EVENTORA_OPEN && !split_lines(peer, now_ms)) return false;
+        /* Một bản ghi TLS có thể còn dữ liệu dù socket đã hết byte để đọc. */
+        readable = false;
     }
 
     /* Tối đa một yêu cầu đang chạy trên mỗi phiên, kể cả khi đổi nhóm luồng. */
@@ -212,14 +278,34 @@ bool eventora_peer_step(eventora_peer_t *peer, struct pollfd *socket, int64_t no
     }
 
     socket->events = peer->state == EVENTORA_OPEN && !inbox_full(peer) ? POLLIN : 0;
+    if (peer->tls_read_wants_write && peer->state == EVENTORA_OPEN) {
+        socket->events = POLLOUT;
+        return true;
+    }
     if (eventora_tx_buf_len(&peer->tx) != 0) {
-        eventora_tx_flush_status_t status = eventora_tx_buf_flush_fd(&peer->tx, socket->fd, NULL);
+        if (peer->tls_write_wait && !(socket->revents & peer->tls_write_wait)) {
+            socket->events = peer->tls_write_wait;
+            return true;
+        }
+        eventora_tx_flush_status_t status = peer->tls ?
+            eventora_tx_buf_flush_with_fn(&peer->tx, tls_send, peer, NULL) :
+            eventora_tx_buf_flush_fd(&peer->tx, socket->fd, NULL);
         if (status == EVENTORA_TX_FLUSH_ERROR) {
             return false;
         }
         if (status == EVENTORA_TX_FLUSH_WOULDBLOCK) {
-            socket->events |= POLLOUT;
+            if (peer->tls) socket->events = peer->tls_write_wait;
+            else socket->events |= POLLOUT;
+        } else if (peer->tls && peer->state == EVENTORA_OPEN && !inbox_full(peer) &&
+                   SSL_pending(peer->tls) > 0) {
+            /* SSL_write có thể đã đọc thêm dữ liệu trong lúc chờ ghi. */
+            peer->dirty = true;
         }
+    }
+    if (peer->tls && peer->state == EVENTORA_DRAINING && !socket->events) {
+        ERR_clear_error();
+        int rc = SSL_shutdown(peer->tls);
+        if (rc < 0) socket->events = eventora_tls_want(SSL_get_error(peer->tls, rc));
     }
     return peer->scheduled || peer->queued || socket->events != 0;
 }
