@@ -49,6 +49,8 @@ void ui_notice(GtkWidget *label, const char *message, bool error) {
 static void set_registering(ui_t *ui, bool registering) {
     ui->registering = registering;
     gtk_widget_set_visible(ui->name_box, registering);
+    gtk_widget_set_visible(ui->email_box, registering);
+    if (!registering) gtk_editable_set_text(GTK_EDITABLE(ui->email), "");
     gtk_label_set_text(GTK_LABEL(ui->welcome), registering ? "Tạo tài khoản" : "Chào bạn!");
     gtk_button_set_label(GTK_BUTTON(ui->submit), registering ? "Đăng ký" : "Đăng nhập");
     gtk_button_set_label(GTK_BUTTON(ui->toggle), registering ? "Quay lại đăng nhập" : "Tạo tài khoản mới");
@@ -65,7 +67,19 @@ static void signed_out(ui_t *ui, const char *message) {
     gtk_root_set_focus(gtk_widget_get_root(ui->stack), NULL);
     gtk_stack_set_visible_child(GTK_STACK(ui->stack), ui->login);
     ui_clear_list(ui);
+    ui_clear_profile(ui);
+    ui_reset_alerts(ui);
+    g_clear_pointer(&ui->event_id, g_free);
+    g_clear_pointer(&ui->event_title, g_free);
+    ui_clear_box(ui->event_detail);
+    gtk_editable_set_text(GTK_EDITABLE(ui->join_note), "");
+    gtk_editable_set_text(GTK_EDITABLE(ui->picker), "");
     gtk_label_set_text(GTK_LABEL(ui->identity), "");
+    gtk_widget_set_tooltip_text(ui->identity, NULL);
+    gtk_editable_set_text(GTK_EDITABLE(ui->lookup_name), "");
+    gtk_editable_set_text(GTK_EDITABLE(ui->title), "");
+    gtk_editable_set_text(GTK_EDITABLE(ui->location), "");
+    gtk_text_buffer_set_text(gtk_text_view_get_buffer(GTK_TEXT_VIEW(ui->description)), "", -1);
     gtk_editable_set_text(GTK_EDITABLE(ui->search), "");
     gtk_check_button_set_active(GTK_CHECK_BUTTON(ui->finished), FALSE);
     gtk_drop_down_set_selected(GTK_DROP_DOWN(ui->scope), 0);
@@ -105,6 +119,10 @@ static const char *error_message(const eventora_frame_t *frame) {
         if (!strcmp(field, "keyword")) return "Nhập từ khóa hoặc xóa hết ô tìm kiếm.";
         if (!strcmp(field, "full_name")) return "Họ tên cần từ 2 đến 100 ký tự.";
         if (!strcmp(field, "username")) return "Tên tài khoản cần 3–32 ký tự gồm chữ cái Latin, số hoặc dấu gạch dưới.";
+        if (!strcmp(field, "email")) return "Địa chỉ email chưa hợp lệ.";
+        if (!strcmp(field, "message")) return "Lời nhắn tối đa 200 ký tự trên một dòng.";
+        if (!strcmp(field, "to_time")) return "Thời gian kết thúc lọc phải sau hoặc bằng thời gian bắt đầu.";
+        if (!strcmp(field, "old_password") || !strcmp(field, "new_password")) return "Kiểm tra lại mật khẩu đã nhập.";
         if (!strcmp(field, "password")) return "Kiểm tra mật khẩu. Khi đăng ký cần từ 8 đến 64 ký tự.";
         return "Vui lòng kiểm tra các trường đã nhập.";
     }
@@ -117,23 +135,74 @@ static const char *error_message(const eventora_frame_t *frame) {
     if (!strcmp(reason, "EVENT_ALREADY_FINISHED")) return "Sự kiện đã kết thúc.";
     if (!strcmp(reason, "EVENT_NOT_FOUND")) return "Sự kiện không còn hiển thị với bạn.";
     if (!strcmp(reason, "NOT_EVENT_ORGANIZER")) return "Chỉ người tổ chức có thể thay đổi sự kiện.";
+    static const struct { const char *key, *message; } errors[] = {
+        {"OLD_PASSWORD_INCORRECT", "Mật khẩu hiện tại chưa đúng."},
+        {"PASSWORD_UNCHANGED", "Mật khẩu mới phải khác mật khẩu hiện tại."},
+        {"USER_NOT_FOUND", "Không tìm thấy tài khoản này."},
+        {"CANNOT_TARGET_SELF", "Bạn không thể tự gửi lời mời cho mình."},
+        {"FRIEND_REQUEST_PENDING", "Bạn đã gửi lời mời kết bạn."},
+        {"ALREADY_FRIENDS", "Hai bạn đã là bạn bè."},
+        {"FRIENDSHIP_NOT_FOUND", "Hai tài khoản không còn là bạn bè."},
+        {"FRIEND_REQUEST_NOT_FOUND", "Lời mời kết bạn không còn hiệu lực."},
+        {"NOT_REQUEST_ADDRESSEE", "Chỉ người nhận mới được phản hồi lời mời."},
+        {"REQUEST_ALREADY_PROCESSED", "Lời mời này đã được xử lý."},
+        {"NOT_AUTHORIZED_TO_INVITE", "Bạn không có quyền mời vào sự kiện này."},
+        {"NOT_FRIENDS", "Bạn cần kết bạn với người này trước khi mời."},
+        {"ALREADY_MEMBER", "Người này đã tham gia sự kiện."},
+        {"INVITATION_PENDING", "Đã có lời mời đang chờ phản hồi."},
+        {"JOIN_REQUEST_PENDING", "Đã có yêu cầu tham gia đang chờ duyệt."},
+        {"JOIN_REQUEST_REJECTED", "Yêu cầu đã bị từ chối. Chỉ người tổ chức mới được mời lại."},
+        {"INVITATION_NOT_FOUND", "Lời mời này không còn hiệu lực."},
+        {"JOIN_REQUEST_NOT_FOUND", "Yêu cầu này không còn trong danh sách chờ."},
+        {"EVENT_CAPACITY_REACHED", "Sự kiện đã đủ chỗ."}
+    };
+    for (size_t i = 0; i < G_N_ELEMENTS(errors); ++i)
+        if (!strcmp(reason, errors[i].key)) return errors[i].message;
     return "Server chưa xử lý được yêu cầu. Vui lòng thử lại.";
+}
+
+static void identity(ui_t *ui, const eventora_frame_t *frame) {
+    gtk_label_set_text(GTK_LABEL(ui->identity), value(frame, "full_name"));
+    gtk_widget_set_tooltip_text(ui->identity, value(frame, "full_name"));
+}
+
+static const char *success(action_t action, const eventora_frame_t *frame) {
+    bool accepted = !strcmp(value(frame, "status"), "ACCEPTED");
+    switch (action) {
+    case CREATE: return "Đã tạo sự kiện.";
+    case UPDATE: return "Đã lưu thay đổi.";
+    case DELETE_EVENT: return "Đã xóa sự kiện.";
+    case BEFRIEND: return accepted ? "Hai bạn đã kết bạn." : "Đã gửi lời mời kết bạn.";
+    case UNFRIEND: return "Đã hủy kết bạn.";
+    case FRIEND_ACCEPT: return "Đã chấp nhận lời mời kết bạn.";
+    case FRIEND_REJECT: return "Đã từ chối lời mời kết bạn.";
+    case INVITE: return accepted ? "Đã duyệt người đang xin tham gia." : "Đã gửi lời mời tham gia sự kiện.";
+    case JOIN:
+    case ACCEPT_INVITE: return accepted ? "Bạn đã tham gia sự kiện." : "Đã gửi yêu cầu đến người tổ chức.";
+    case DECLINE_INVITE: return "Đã từ chối lời mời tham gia sự kiện.";
+    case APPROVE: return "Đã duyệt yêu cầu tham gia.";
+    case DENY: return "Đã từ chối yêu cầu tham gia.";
+    default: return "";
+    }
 }
 
 static void receive(void *context, const eventora_frame_t *frame) {
     ui_t *ui = context;
     if (!frame) {
-        signed_out(ui, "Không kết nối được. Hãy kiểm tra eventora_server và thử lại.");
+        signed_out(ui, ui->channel.config.tls ?
+                   "Lỗi kết nối TLS. Kiểm tra server, chứng chỉ và tên hoặc IP của server." :
+                   "Không kết nối được. Hãy kiểm tra eventora_server và thử lại.");
         return;
     }
-    GtkWidget *view = gtk_stack_get_visible_child(GTK_STACK(ui->stack));
+    GtkWidget *view = ui_view(ui);
     if (frame->kind == EVENTORA_FRAME_KIND_PUSH) {
         if (frame->status_code == 199) {
-            signed_out(ui, "Phiên đã kết thúc. Vui lòng đăng nhập lại.");
-        } else if (view == ui->dashboard && ui->friends == (frame->status_code < 110)) {
-            if (ui->pending == IDLE) ui_show_list(ui, false);
-            else ui->refresh = true;
-        }
+            const char *reason = value(frame, "reason");
+            signed_out(ui, !strcmp(reason, "TOO_MANY_FAILED_ATTEMPTS") ? "Sai mật khẩu quá nhiều lần. Hãy đăng nhập lại." :
+                       !strcmp(reason, "IDLE_TIMEOUT") ? "Phiên đã hết hạn. Hãy đăng nhập lại." :
+                       !strcmp(reason, "SERVER_SHUTDOWN") ? "Server đang tắt. Vui lòng thử lại sau." :
+                       "Phiên đã kết thúc. Vui lòng đăng nhập lại.");
+        } else ui_push(ui, frame);
         return;
     }
     action_t action = ui->pending;
@@ -150,38 +219,54 @@ static void receive(void *context, const eventora_frame_t *frame) {
     gtk_widget_set_sensitive(ui->stack, TRUE);
     if (frame->status_code >= 400) {
         GtkWidget *label = view == ui->login ? ui->login_info :
-                           view == ui->editor ? ui->editor_info : ui->info;
+                           view == ui->editor ? ui->editor_info : view == ui->profile ? ui->profile_info : ui->info;
         ui_notice(label, error_message(frame), true);
         if (action == LOGIN || action == REGISTER) gtk_widget_grab_focus(ui->password);
     } else if (action == LOGIN) {
-        gtk_label_set_text(GTK_LABEL(ui->identity), value(frame, "full_name"));
-        gtk_widget_set_tooltip_text(ui->identity, value(frame, "full_name"));
+        identity(ui, frame);
         ui_open_events(ui);
+        ui_login_alerts(ui, frame);
     } else if (action == REGISTER) {
         set_registering(ui, false);
         ui_notice(ui->login_info, "Đã tạo tài khoản. Nhập mật khẩu để đăng nhập.", false);
         gtk_widget_grab_focus(ui->password);
     } else if (action == LOGOUT) {
         signed_out(ui, "");
+    } else if (action == PROFILE || action == SAVE_PROFILE) {
+        ui_profile(ui, frame);
+        if (action == SAVE_PROFILE) {
+            identity(ui, frame);
+            ui_notice(ui->profile_info, "Đã lưu hồ sơ.", false);
+        }
+    } else if (action == PASSWORD) {
+        ui_notice(ui->profile_info, "Đã đổi mật khẩu.", false);
+    } else if (action == COUNTS) {
+        ui_event_summary(ui, frame);
     } else if (action == DETAIL) {
         ui_edit(ui, frame);
     } else if (action == LIST) {
         if (ui->page > 1 && !gtk_widget_get_first_child(ui->list)) ui_show_list(ui, true);
         else if (ui->refresh) ui_show_list(ui, false);
     } else {
-        if (action == CREATE) {
-            gtk_editable_set_text(GTK_EDITABLE(ui->search), "");
-            gtk_drop_down_set_selected(GTK_DROP_DOWN(ui->scope), 0);
-        }
-        ui_show_list(ui, action == CREATE);
-        ui_notice(ui->info, action == CREATE ? "Đã tạo sự kiện." : action == UPDATE ?
-                  "Đã lưu thay đổi." : "Đã xóa sự kiện.", false);
+        if (view == ui->profile) ui_clear_profile(ui);
+        if (action == CREATE) ui_open_events(ui);
+        else if (action == INVITE && ui->owner)
+            ui_members(ui, !strcmp(value(frame, "status"), "ACCEPTED") ? ACCEPTED_TAB : INVITED_TAB);
+        else if (action == BEFRIEND && ui->section == FRIENDS)
+            ui_navigate(ui, FRIENDS, !strcmp(value(frame, "status"), "ACCEPTED") ? ALL_FRIENDS : OUTGOING);
+        else ui_show_list(ui, false);
+        ui_notice(ui->info, success(action, frame), false);
     }
 }
 
 static void submit(GtkWidget *widget, ui_t *ui) {
     (void)widget;
-    const char *fields[] = {"username", text(ui->username), "password", text(ui->password),
+    if (g_utf8_strlen(text(ui->password), -1) > 64) {
+        ui_notice(ui->login_info, "Mật khẩu tối đa 64 ký tự.", true);
+        return;
+    }
+    const char *fields[] = {"email", ui->registering ? text(ui->email) : NULL,
+                            "username", text(ui->username), "password", text(ui->password),
                             "full_name", ui->registering ? text(ui->name) : NULL, NULL};
     ui_send(ui, ui->registering ? REGISTER : LOGIN, ui->registering ? "REGISTER" : "LOGIN", fields);
     gtk_editable_set_text(GTK_EDITABLE(ui->password), "");
@@ -274,6 +359,8 @@ static GtkWidget *build_login(ui_t *ui) {
     ui_field(form, "Tên tài khoản", ui->username);
     ui->name = ui_entry("name", 100);
     ui->name_box = ui_field(form, "Họ và tên", ui->name);
+    ui->email = ui_entry("email", 100);
+    ui->email_box = ui_field(form, "Email (không bắt buộc)", ui->email);
     ui->password = gtk_password_entry_new();
     gtk_widget_set_name(ui->password, "password");
     gtk_password_entry_set_show_peek_icon(GTK_PASSWORD_ENTRY(ui->password), TRUE);
@@ -295,13 +382,16 @@ static GtkWidget *build_login(ui_t *ui) {
 static void destroy_ui(gpointer data) {
     ui_t *ui = data;
     ui_channel_close(&ui->channel);
+    if (ui->banner_timer) g_source_remove(ui->banner_timer);
+    g_free(ui->event_title);
+    g_free(ui->profile_id);
     g_free(ui->event_id);
     g_free(ui);
 }
 
 GtkWindow *eventora_window_new(GtkApplication *app, const eventora_client_config_t *config) {
     GtkWidget *window = gtk_application_window_new(app);
-    gtk_window_set_title(GTK_WINDOW(window), "Eventora");
+    gtk_window_set_title(GTK_WINDOW(window), config->tls ? "Eventora · TLS" : "Eventora");
     gtk_window_set_default_size(GTK_WINDOW(window), 1040, 690);
     gtk_widget_add_css_class(window, "eventora");
     GtkCssProvider *css = gtk_css_provider_new();
@@ -323,6 +413,12 @@ GtkWindow *eventora_window_new(GtkApplication *app, const eventora_client_config
     gtk_stack_add_named(GTK_STACK(ui->stack), ui->login, "login");
     gtk_stack_add_named(GTK_STACK(ui->stack), ui->dashboard, "dashboard");
     gtk_stack_add_named(GTK_STACK(ui->stack), ui->editor, "editor");
-    gtk_window_set_child(GTK_WINDOW(window), ui->stack);
+    ui->profile = ui_build_profile(ui);
+    gtk_stack_add_named(GTK_STACK(ui->stack), ui->profile, "profile");
+    GtkWidget *root = ui_box(GTK_ORIENTATION_VERTICAL, 0, NULL);
+    append(root, ui_build_banner(ui));
+    gtk_widget_set_vexpand(ui->stack, TRUE);
+    append(root, ui->stack);
+    gtk_window_set_child(GTK_WINDOW(window), root);
     return GTK_WINDOW(window);
 }

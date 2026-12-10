@@ -35,6 +35,14 @@ static const char styles[] =
     ".badge { color:#13705f; background:#def5ee; border-radius:14px; padding:5px 11px; font-size:13px; }"
     ".quiet { color:#6a526a; background:#f5ebf5; }"
     ".notice { color:#086856; font-size:14px; } .notice.error { color:#b33327; }"
+    ".eventora .account { padding-top:20px; padding-bottom:18px; }"
+    ".eventora .account .card { padding:10px 18px; }"
+    ".eventora .state { color:#087966; font-weight:600; font-size:14px; }"
+    ".eventora .tab.active { background:#dcf4ee; color:#086856; border-color:#7ebfb2; font-weight:600; }"
+    ".eventora .unread { background:#91f6df; color:#142b40; font-size:12px; font-weight:700;"
+    " border-radius:12px; padding:2px 6px; }"
+    ".eventora .banner { padding:4px 16px; background:#dcf4ee; color:#125244; font-size:14px; }"
+    ".eventora .banner button { padding:3px; }"
     ".eventora textview text { background:white; color:#182941; }";
 
 #endif

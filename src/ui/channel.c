@@ -26,6 +26,7 @@ static gpointer run_client(gpointer data) {
         if (tcp >= 0) close(tcp);
     }
     if (worker->fd >= 0) close(worker->fd);
+    g_free((gpointer)worker->config.ca_file);
     g_free((gpointer)worker->config.host);
     g_free(worker);
     return NULL;
@@ -74,6 +75,7 @@ static bool start_client(ui_channel_t *c) {
     worker->fd = pair[1];
     worker->config = c->config;
     worker->config.host = g_strdup(c->config.host);
+    worker->config.ca_file = g_strdup(c->config.ca_file);
     c->fd = pair[0];
     eventora_rx_buf_init(&c->incoming);
     c->watch = g_unix_fd_add(c->fd, G_IO_IN | G_IO_HUP | G_IO_ERR, on_input, c);
