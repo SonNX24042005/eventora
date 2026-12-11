@@ -54,8 +54,8 @@ static bool matches(const eventora_tx_buf_t *tx, const char *expected) {
 
 /* Gọi trực tiếp worker rồi kiểm tra toàn bộ khối phản hồi và từng hộp nhận.
  * Mỗi kết nối dùng mã khác user_id để phát hiện nhầm lẫn khi định tuyến. */
-static bool exchange(fixture_t *f, int actor, const char *cmd, const char *expected,
-                     int recipient, const char *push) {
+static bool exchange_with_pushes(fixture_t *f, int actor, const char *cmd, const char *expected,
+                                 const char *const pushes[DAT + 1]) {
     eventora_job_t *job = eventora_job_new(cmd, strlen(cmd));
     if (!job) return false;
     job->identity.user_id = actor;
@@ -66,20 +66,28 @@ static bool exchange(fixture_t *f, int actor, const char *cmd, const char *expec
     eventora_handle_request_with_policy(job, f->db, &clock, 100);
     bool ok = matches(&job->reply, expected) && job->status == atoi(expected) &&
               sqlite3_get_autocommit(f->db);
-    if (!recipient && job->pushes) ok = false;
+    if (!pushes && job->pushes) ok = false;
     for (int user = AN; user <= DAT && ok; ++user) {
         eventora_peer_t peer;
         eventora_peer_init(&peer, 0, NULL, 100 + user, user);
         peer.identity.user_id = user;
         peer.sessions = f->sessions;
         ok = eventora_peer_queue_pushes(&peer, job) &&
-             matches(&peer.tx, user == recipient ? push : NULL);
+             matches(&peer.tx, pushes ? pushes[user] : NULL);
         if (!ok) fprintf(stderr, "Sai thông báo cho %s\n", names[user]);
         eventora_peer_destroy(&peer);
     }
     if (!ok) fprintf(stderr, "Người gọi %s, lệnh [%s]\n", names[actor], cmd);
     eventora_job_free(job);
     return ok;
+}
+
+static bool exchange(fixture_t *f, int actor, const char *cmd, const char *expected,
+                     int recipient, const char *push) {
+    const char *pushes[DAT + 1] = {0};
+    if (recipient < GUEST || recipient > DAT) return false;
+    pushes[recipient] = push;
+    return exchange_with_pushes(f, actor, cmd, expected, recipient ? pushes : NULL);
 }
 
 #define CHECK_REPLY(f, actor, cmd, expected) \

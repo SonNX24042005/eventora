@@ -35,7 +35,7 @@ class Events(ServerCase):
     def test_private_cleanup_and_notifications(self):
         member, owner_invite, other_invite, pending, rejected = [
             self.login(name) for name in ("Binh", "Chi", "Dat", "Hoa", "Lan")]
-        # Giai đoạn 5 sẽ có lệnh tạo các quan hệ này.
+        # Dựng sẵn các trạng thái để kiểm tra riêng việc chuyển sang sự kiện riêng tư.
         self.db.executemany(
             "INSERT INTO event_participants(event_id,user_id,role,status,invited_by,created_at,updated_at)"
             " VALUES(1,?,'PARTICIPANT',?,?,1,1)",
