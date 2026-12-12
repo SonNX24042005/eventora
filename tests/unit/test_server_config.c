@@ -13,7 +13,23 @@ EV_TEST(test_server_config_defaults) {
     EV_ASSERT_EQ_UINT(cfg.max_clients, EVENTORA_MAX_CLIENTS);
     EV_ASSERT_EQ_STR(cfg.db_path, EVENTORA_DEFAULT_DB_PATH);
     EV_ASSERT_EQ_STR(cfg.log_path, EVENTORA_DEFAULT_LOG_PATH);
+    EV_ASSERT_FALSE(cfg.tls);
+    EV_ASSERT_TRUE(cfg.cert_file == NULL && cfg.key_file == NULL);
     EV_ASSERT_TRUE(eventora_server_config_validate(&cfg));
+}
+
+EV_TEST(test_server_tls_config) {
+    eventora_server_config_t cfg = eventora_server_config_default();
+    cfg.tls = true;
+    EV_ASSERT_FALSE(eventora_server_config_validate(&cfg));
+    cfg.cert_file = "cert.pem";
+    EV_ASSERT_FALSE(eventora_server_config_validate(&cfg));
+    cfg.key_file = "";
+    EV_ASSERT_FALSE(eventora_server_config_validate(&cfg));
+    cfg.key_file = "server.key";
+    EV_ASSERT_TRUE(eventora_server_config_validate(&cfg));
+    cfg.tls = false;
+    EV_ASSERT_FALSE(eventora_server_config_validate(&cfg));
 }
 
 EV_TEST(test_server_config_validation_failures) {
@@ -66,6 +82,7 @@ EV_TEST(test_server_config_validation_failures) {
 
 int main(void) {
     EV_RUN_TEST(test_server_config_defaults);
+    EV_RUN_TEST(test_server_tls_config);
     EV_RUN_TEST(test_server_config_validation_failures);
     EV_TEST_SUMMARY();
 }

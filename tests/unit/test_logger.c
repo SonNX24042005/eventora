@@ -664,12 +664,13 @@ EV_TEST(test_logger_sanitization_utf8_and_truncation) {
 
     /* Chuỗi rất dài chứa \n, \r, \x01 để kiểm tra giới hạn bộ đệm escape và out_size nhỏ */
     char huge_ctrl[2400];
-    for (size_t i = 0; i + 4U < sizeof(huge_ctrl); i += 3U) {
-        huge_ctrl[i] = '\n';
-        huge_ctrl[i + 1U] = '\r';
-        huge_ctrl[i + 2U] = '\x01';
+    size_t used = 0U;
+    while (used + 3U < sizeof(huge_ctrl)) {
+        huge_ctrl[used++] = '\n';
+        huge_ctrl[used++] = '\r';
+        huge_ctrl[used++] = '\x01';
     }
-    huge_ctrl[sizeof(huge_ctrl) - 1U] = '\0';
+    huge_ctrl[used] = '\0';
     rec.message = huge_ctrl;
     char small_out[64];
     len = eventora_log_format_record(&rec, 1794816245LL, 0, small_out, sizeof(small_out));
