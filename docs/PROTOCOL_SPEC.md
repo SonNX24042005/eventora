@@ -41,7 +41,9 @@ Tài liệu này chuẩn hóa **giao thức tầng ứng dụng `eventora/1`** c
 ## 2. Tầng vận chuyển, đóng khung và mã hóa trường (`FEAT-01`)
 
 ### 2.1. Kết nối và ranh giới bản tin
-- **Tầng vận chuyển**: TCP (IPv4/IPv6), cổng lắng nghe mặc định `8888`, địa chỉ `0.0.0.0`. Khi bật tùy chọn `--tls`, toàn bộ luồng byte được truyền bên trong kênh TLS (OpenSSL `SSL_read`/`SSL_write`), giữ nguyên hoàn toàn cấu trúc khung bên dưới.
+- **Tầng vận chuyển** dùng TCP trên IPv4, mặc định `0.0.0.0:8888`. Client có thể chọn tên máy phân giải ra IPv4 hoặc nhập trực tiếp địa chỉ IPv4.
+- **TLS tùy chọn** được bật bằng `--tls` ở cả hai đầu. Server dùng `--cert` và `--key`. Client kiểm tra chuỗi chứng chỉ theo `--ca` hoặc kho tin cậy mặc định và đối chiếu tên máy hay IP. Hai bên bắt tay TLS 1.2 trở lên ngay sau khi kết nối TCP, trước khung Eventora đầu tiên. Nếu bắt tay thất bại hoặc quá 10 giây, kết nối bị đóng. Không tự chuyển sang TCP thuần. Một cổng chỉ nhận một chế độ.
+- **Đóng khung khi bật TLS** vẫn theo quy tắc dòng bên dưới. Một bản ghi TLS có thể chứa nhiều dòng hoặc chỉ một phần của một dòng. Mọi lệnh, phản hồi và thông báo đẩy đi trong kênh TLS. Xem [cách cấu hình](./RUN_UI.md#bật-tls-cho-server-cli-và-gtk).
 - **Mã hóa ký tự**: UTF-8 hợp lệ (RFC 3629), không dùng BOM. Dữ liệu không phải UTF-8 hợp lệ bị từ chối với mã `400|MALFORMED_FRAME`.
 - **Ranh giới khung (Frame Delimiter)**:
   - Mỗi bản tin là đúng **một dòng** kết thúc bằng `\n` (`0x0A`).
@@ -186,7 +188,7 @@ stateDiagram-v2
   - Tại `STATE_ANONYMOUS`: **`ANON_IDLE_TIMEOUT = 60` giây**.
   - Tại `STATE_AUTHENTICATED`: **`AUTH_IDLE_TIMEOUT = 300` giây**.
   - Khi hết hạn: server đẩy `199|PUSH_SESSION_TERMINATED|reason=IDLE_TIMEOUT`, dọn phiên nếu đang đăng nhập (cập nhật `last_seen = now`, xóa khỏi `session_map`, gửi `103|PUSH_FRIEND_STATUS|...|status=OFFLINE`), rồi chuyển kết nối sang `STATE_CLOSING`.
-  - Phía `libeventora_client`: khi đã đăng nhập và rảnh, tự gửi `PING` định kỳ sau mỗi **`CLIENT_PING_INTERVAL = 60` giây**. Nếu bị đóng ở `STATE_ANONYMOUS` do chờ lâu, client tự mở lại kết nối TCP ở lệnh kế tiếp.
+  - Khi đã đăng nhập và rảnh, `libeventora_client` tự gửi `PING` định kỳ sau mỗi **`CLIENT_PING_INTERVAL = 60` giây**. Nếu bị đóng ở `STATE_ANONYMOUS` do chờ lâu, client tự mở lại kết nối TCP ở lệnh kế tiếp và xác thực lại server nếu đã chọn TLS.
 - **Trạng thái xả bộ đệm (`STATE_CLOSING`)**: server gỡ `EPOLLIN` (ngừng nhận thêm dữ liệu từ client), tiếp tục bật `EPOLLOUT` để xả nốt `tx_buf` và đóng socket khi `tx_buf` rỗng hoặc khi vượt **`CLOSE_DRAIN_TIMEOUT = 2` giây**.
 - **Đăng nhập trùng (Concurrent Login — Phiên mới thắng)**: dưới khóa ghi của `session_map`, nếu `user_id` đã có phiên đang mở trên kết nối cũ:
   1. Gửi `199|PUSH_SESSION_TERMINATED|reason=LOGGED_IN_ELSEWHERE` tới kết nối cũ và đưa kết nối cũ vào `STATE_CLOSING`.

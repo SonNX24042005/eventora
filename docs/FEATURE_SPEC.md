@@ -216,7 +216,9 @@ Lỗi `500`/`503` có thể xảy ra ở bất kỳ bước nào. Mục "Các tr
 | `199` | `PUSH_SESSION_TERMINATED` | chính kết nối sắp bị đóng | server chủ động đóng; `reason` là `LOGGED_IN_ELSEWHERE`, `IDLE_TIMEOUT`, `TOO_MANY_FAILED_ATTEMPTS` hoặc `SERVER_SHUTDOWN` | — |
 
 ### 2.7. Tham số cấu hình mặc định
-Mọi tham số có thể ghi đè bằng tùy chọn dòng lệnh, ví dụ `./eventora_server --port 8888 --log logs/eventora_server.log --db data/eventora.db`.
+Server nhận `--bind` và `--port` để chọn địa chỉ IPv4 và cổng lắng nghe. CLI và GTK nhận `--host` và `--port` để chọn đích kết nối. Các giới hạn xử lý và đường dẫn dữ liệu bên dưới dùng cấu hình của ứng dụng.
+
+Từ `gd05-06`, có thể [bật TLS qua OpenSSL](./RUN_UI.md#bật-tls-cho-server-cli-và-gtk) bằng `--tls --cert server.pem --key server.key` ở server và `--tls` ở từng client. Client kiểm tra chứng chỉ cùng tên máy hoặc IPv4 trước khi gửi lệnh. Có thể chỉ định tệp CA riêng bằng `--ca`. Khi không bật TLS, mật khẩu đi trên đường truyền ở dạng rõ.
 
 | Tham số | Mặc định | Ý nghĩa |
 | :--- | :---: | :--- |
@@ -947,6 +949,5 @@ Các điểm dưới đây chưa thuộc 17 tính năng được chấm điểm,
 - **Hủy lời mời kết bạn đã gửi, hủy yêu cầu tham gia đang chờ.**
 - **Xóa hoặc vô hiệu hóa tài khoản**: kéo theo việc xử lý các sự kiện do người đó làm `Organizer`.
 - **Lưu thông báo cho người offline**: hiện được thay bằng các lệnh truy vấn bù (mục 2.6).
-- **Kênh truyền TLS** (tùy chọn `--tls`, dùng `SSL_CTX`, `SSL_accept()`, `SSL_read()`, `SSL_write()` của OpenSSL), là điểm cộng theo `ROADMAP.md`. Khi chưa bật TLS, mật khẩu đi trên đường truyền ở dạng rõ, nên chỉ demo trong mạng tin cậy.
 - **Tìm kiếm không phân biệt hoa thường cho tiếng Việt**: theo mặc định, toán tử `LIKE` của SQLite chỉ không phân biệt hoa thường với ký tự ASCII.
 - **Xoay vòng tệp log** khi tệp vượt dung lượng nhất định.

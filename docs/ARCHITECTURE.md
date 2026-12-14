@@ -33,7 +33,39 @@ Khi tạo sự kiện, server lưu sự kiện và vai trò người tổ chức
 
 `src/ui/window.c` quản lý phiên và chuyển màn hình. `src/ui/dashboard.c` hiển thị bạn bè và sự kiện. `src/ui/editor.c` xử lý biểu mẫu sự kiện. Trong `src/ui/channel.c`, một cặp socket nội bộ nối GTK với `eventora_client_run_configured()`. Lõi C chạy trên luồng riêng, dùng `poll()` để chờ lệnh và nhận dữ liệu TCP như CLI. Luồng GTK đọc phản hồi qua `g_unix_fd_add()`, xử lý riêng thông báo `1xx` và đợi đủ số dòng `ITEM` trước khi mở lại thao tác cho người dùng. Xem [quy tắc luồng của GTK 4](https://docs.gtk.org/gtk4/section-threading.html) và [hướng dẫn chạy](./RUN_UI.md).
 
-Để kiểm tra riêng các lệnh tài khoản qua TCP, chạy `ctest --test-dir build -R integration_accounts --output-on-failure` sau khi biên dịch. Bài kiểm thử dùng cổng cục bộ do hệ điều hành chọn và tệp SQLite tạm. Phiên bản hiện tại dùng TCP thuần, vì vậy hãy dùng mật khẩu mẫu trong môi trường thử nghiệm.
+Để kiểm tra riêng các lệnh tài khoản qua TCP, chạy `ctest --test-dir build -R integration_accounts --output-on-failure` sau khi biên dịch. Bài kiểm thử dùng cổng cục bộ do hệ điều hành chọn và tệp SQLite tạm.
+
+### Mời và duyệt tham gia sự kiện ở giai đoạn 5
+
+Từ `gd05-01` đến `gd05-04`, `src/server/service/accounts.c` kiểm tra phiên và tham số của bốn lệnh trong [mục 4.6 của đặc tả giao thức](./PROTOCOL_SPEC.md). `src/server/service/participation.c` áp dụng bảng chuyển trạng thái ở [phân nhóm V](./FEATURE_SPEC.md). Lời mời của chủ sự kiện được duyệt trước. Thành viên chỉ được giới thiệu bạn trong sự kiện công khai. Khi người được giới thiệu đồng ý, chủ sự kiện vẫn cần duyệt.
+
+Trong cùng giao dịch `BEGIN IMMEDIATE`, `src/server/storage/event_queries.c` đọc sự kiện theo quyền của người gọi, đếm thành viên đã được nhận và ghi trạng thái cho cặp `(event_id, user_id)`. Lời mời không giữ chỗ. Server kiểm tra lại số chỗ khi tạo yêu cầu chờ duyệt và khi nhận thành viên. Chỉ sau khi giao dịch thành công, server mới chuyển thông báo `110` đến `113` tới đúng phiên trực tuyến. Khi đăng nhập lại, người dùng tra cứu bằng `GET_EVENTS` và chủ sự kiện xem yêu cầu chờ bằng `GET_EVENT_MEMBERS`.
+
+Xem [cách chạy thử qua CLI](./RUN_UI.md). Lệnh `ctest --test-dir build -R participation --output-on-failure` chạy kiểm thử đơn vị và kiểm thử nhiều kết nối TCP cho bốn lệnh.
+
+### Màn hình và thông báo ở `gd05-05`
+
+`src/ui/window.c` gửi lệnh và phân biệt thông báo đẩy với phản hồi đang chờ. `src/ui/dashboard.c` hiển thị danh sách sự kiện, bạn bè và thành viên theo trang. `src/ui/people.c` phụ trách hồ sơ, đổi mật khẩu, kết bạn và thao tác trên từng người. `src/ui/editor.c` hiển thị biểu mẫu cho người tổ chức và các thao tác tham gia phù hợp với `my_relation` cho người xem.
+
+Ví dụ, khi Bình chọn **Xin tham gia**, cửa sổ của Bình gửi `REQUEST_JOIN_EVENT` qua lõi client. Server ghi yêu cầu rồi gửi `111` cho An. Nếu An đang sửa sự kiện, ứng dụng chỉ cập nhật phần tóm tắt và giữ nguyên nội dung biểu mẫu. Khi An chọn **Duyệt**, cửa sổ của An gửi `DECIDE_JOIN_REQUEST`. Bình nhận kết quả qua thông báo `112` nếu đang trực tuyến.
+
+`src/ui/notifications.c` hiển thị thông báo ngắn bằng [GtkRevealer của GTK 4](https://docs.gtk.org/gtk4/class.Revealer.html) và giữ tối đa 50 mục trong phiên. Mã `199` kết thúc phiên và đưa người dùng về màn hình đăng nhập. Sau khi đăng nhập lại, ứng dụng hiển thị các số đếm chờ do server trả về trong `LOGIN`. Xem [cách chạy thử nhiều cửa sổ](./RUN_UI.md).
+
+### Kênh TLS ở `gd05-06`
+
+`src/common/options.c` đọc tham số cho cả ba chương trình. `src/common/tls.c` tạo cấu hình OpenSSL, đặt [phiên bản tối thiểu](https://docs.openssl.org/3.0/man3/SSL_CTX_set_min_proto_version/) là TLS 1.2 và nạp chứng chỉ. Khi không bật `--tls`, hai đầu tiếp tục dùng TCP thuần.
+
+- Phía client, `eventora_client_connect()` mở TCP. Sau đó `start_tls()` trong `src/client/session.c` gọi `SSL_connect()` trước khi chuyển lệnh từ CLI hoặc GTK. Client [kiểm tra chuỗi chứng chỉ](https://docs.openssl.org/3.0/man3/SSL_CTX_set_verify/) và đối chiếu `--host` bằng `SSL_set1_host()` với tên DNS hoặc `X509_VERIFY_PARAM_set1_ip_asc()` với IPv4. Khi kết nối lại sau khi phiên khách hết hạn, client thực hiện lại các bước này.
+- Phía server, `src/server/net/loop.c` dùng chung một `SSL_CTX` và tạo một `SSL` cho từng kết nối. `src/server/net/peer.c` bắt tay ở trạng thái `EVENTORA_HANDSHAKE`. Cả hai đầu giới hạn thời gian bắt tay ở 10 giây. Trong khi chờ, server tiếp tục phục vụ các kết nối khác.
+- Khi [`SSL_get_error()`](https://docs.openssl.org/3.0/man3/SSL_get_error/) báo cần đọc hoặc ghi, vòng lặp chờ `POLLIN` hoặc `POLLOUT` tương ứng. Nếu [`SSL_pending()`](https://docs.openssl.org/3.0/man3/SSL_pending/) báo còn dữ liệu đã giải mã, ứng dụng xử lý tiếp mà không chờ gói TCP mới. Khi phải thử ghi lại, server giữ nguyên phần dữ liệu đang gửi dù có thêm thông báo trong hàng đợi.
+
+TLS nằm giữa socket TCP và bộ đệm dòng. Mọi lệnh, phản hồi, thông báo và `PING` đều dùng cùng kết nối. Worker vẫn nhận lệnh đã tách khung như trước. Xem [cách chạy với chứng chỉ thử nghiệm](./RUN_UI.md#bật-tls-cho-server-cli-và-gtk) và [tài liệu kiểm tra tên máy của OpenSSL 3.0](https://docs.openssl.org/3.0/man3/SSL_set1_host/).
+
+### Kiểm thử chịu tải ở `gd06-01`
+
+`tests/load/run.py` khởi động server trên cổng cục bộ riêng và chuẩn bị dữ liệu tạm. `tests/load/load_tester.c` mở các kết nối TCP bằng `eventora_client_connect()`, chạy nhiều luồng và đọc phản hồi bằng bộ giải mã của `eventora_protocol`. `tests/load/metrics.c` tính thông lượng và phân vị riêng cho từng lệnh. Xem [bốn kịch bản](./LOAD_TEST.md) và [kết quả đo](./LOAD_RESULTS.md).
+
+### Sơ đồ kiến trúc đích
 
 ```mermaid
 flowchart LR
@@ -95,7 +127,7 @@ flowchart LR
     end
 
     LibClient <-->|"TCP :8888 (tùy chọn --tls)"| Epoll
-    Tools <-->|"TCP :8888"| Epoll
+    Tools <-->|"TCP, cổng riêng khi thử tải"| Epoll
 ```
 
 **Ghi chú chốt ý:**
@@ -133,7 +165,7 @@ sequenceDiagram
 - Trong `src/server/net/push.c`, `eventora_job_push()` sao chép danh sách người nhận và mã hóa mỗi thông báo một lần. Sau khi giao dịch thành công, luồng mạng kiểm tra phiên hiện tại của từng người nhận. Server bỏ qua người thực hiện, phiên cũ và người ngoại tuyến. Server không lưu thông báo để phát lại.
 - Chỉ luồng mạng ghi vào bộ đệm gửi. `eventora_peer_complete()` thêm nguyên khối phản hồi, gồm cả các dòng `ITEM`. Thông báo không thể chen vào giữa khối. Riêng `199` được gửi trực tiếp đến kết nối sắp đóng, kể cả khi tài khoản đã chuyển sang kết nối khác.
 - Trong `src/client/session.c`, `poll()` theo dõi cả bàn phím và socket. CLI hiển thị ngay thông báo. Ứng dụng C hoặc C++ có thể dùng `eventora_client_run_with_push()` để nhận riêng các khung `1xx` qua callback. Hàng đợi lệnh đang chờ chỉ thay đổi khi nhận phản hồi của lệnh.
-- Chạy `ctest --test-dir build -R 'unit_auth|unit_push|unit_ping|integration_accounts' --output-on-failure` để kiểm tra xác thực và thông báo. Các ca tích hợp tạo sẵn quan hệ bạn bè trong SQLite tạm để kiểm tra `103` và thay phiên để kiểm tra `199`. Các mã của nghiệp vụ chưa triển khai dùng bản tin mẫu từ [đặc tả giao thức](./PROTOCOL_SPEC.md).
+- Chạy `ctest --test-dir build -R 'unit_auth|unit_push|unit_ping|integration_accounts|integration_participation' --output-on-failure` để kiểm tra xác thực và thông báo. Các ca tích hợp kiểm tra trạng thái bạn bè (`103`), thay phiên (`199`) và nội dung, người nhận thông báo tham gia sự kiện (`110` đến `113`).
 
 ---
 
@@ -169,7 +201,7 @@ flowchart TD
         Desktop["eventora_desktop (src/ui/)"]
         ClientLib["eventora_client (src/client/)"]
         ProtoLib["eventora_protocol (src/protocol/)"]
-        CommonLib["eventora_common (src/common/clock.c, config.h)"]
+        CommonLib["eventora_common (src/common/clock.c, options.c, tls.c)"]
     end
 
     subgraph External["Thư viện hệ thống"]
@@ -182,7 +214,7 @@ flowchart TD
     subgraph Tests["Kiểm thử (CTest + CI)"]
         UnitTests["tests/unit/ (coverage > 90%)"]
         SchemaTest["tests/schema/check_schema.py"]
-        LoadTest["tests/integration/ và tests/load/ (dự kiến)"]
+        LoadTest["tests/integration/ và tests/load/"]
     end
 
     ServerBin --> ServerCore
@@ -195,12 +227,11 @@ flowchart TD
     ServerCore --> CommonLib
     ServerCore --> Threads
     ServerCore --> SQLite
-    ServerCore --> OpenSSL
+    CommonLib --> OpenSSL
 
     ClientLib --> ProtoLib
     ClientLib --> CommonLib
     ClientLib --> Threads
-    ClientLib --> OpenSSL
 
     ProtoLib --> CommonLib
 
