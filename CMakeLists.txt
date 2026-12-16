@@ -7,7 +7,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-option(EVENTORA_ENABLE_COVERAGE "Bật cờ --coverage cho các thư viện lõi để đo độ bao phủ" OFF)
+option(EVENTORA_ENABLE_COVERAGE "Bật cờ --coverage cho mã ứng dụng trong src/" OFF)
 option(EVENTORA_BUILD_TESTS "Biên dịch các bộ unit test và đăng ký CTest" ON)
 option(EVENTORA_ENABLE_WERROR "Coi mọi cảnh báo biên dịch là lỗi (-Werror)" OFF)
 option(EVENTORA_BUILD_UI "Biên dịch giao diện nếu có GTK 4" ON)
@@ -19,7 +19,7 @@ if(TARGET SQLite3::SQLite3)
 else()
     set(EVENTORA_SQLITE3_TARGET SQLite::SQLite3)
 endif()
-find_package(OpenSSL REQUIRED COMPONENTS Crypto SSL)
+find_package(OpenSSL 1.1.1 REQUIRED COMPONENTS Crypto SSL)
 
 function(eventora_apply_warnings target_name)
     if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
@@ -47,10 +47,13 @@ endfunction()
 # 1. Tầng tiện ích dùng chung (common)
 add_library(eventora_common STATIC
     src/common/clock.c
+    src/common/options.c
+    src/common/tls.c
 )
 target_include_directories(eventora_common PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+target_link_libraries(eventora_common PUBLIC OpenSSL::SSL OpenSSL::Crypto)
 eventora_apply_warnings(eventora_common)
 eventora_enable_coverage(eventora_common)
 
@@ -94,6 +97,7 @@ add_library(eventora_server_core STATIC
     src/server/service/credentials.c
     src/server/service/friends.c
     src/server/service/events.c
+    src/server/service/participation.c
     src/server/storage/account_queries.c
     src/server/storage/database.c
     src/server/storage/friend_queries.c
@@ -112,8 +116,6 @@ target_link_libraries(eventora_server_core
         ${EVENTORA_SQLITE3_TARGET}
     PRIVATE
         Threads::Threads
-        OpenSSL::Crypto
-        OpenSSL::SSL
 )
 eventora_apply_warnings(eventora_server_core)
 eventora_enable_coverage(eventora_server_core)
@@ -132,8 +134,6 @@ target_link_libraries(eventora_client
         eventora_common
     PRIVATE
         Threads::Threads
-        OpenSSL::Crypto
-        OpenSSL::SSL
 )
 eventora_apply_warnings(eventora_client)
 eventora_enable_coverage(eventora_client)
@@ -146,6 +146,7 @@ target_link_libraries(eventora_server PRIVATE
     eventora_server_core
 )
 eventora_apply_warnings(eventora_server)
+eventora_enable_coverage(eventora_server)
 
 add_executable(eventora_cli
     src/cli/main.c
@@ -154,6 +155,11 @@ target_link_libraries(eventora_cli PRIVATE
     eventora_client
 )
 eventora_apply_warnings(eventora_cli)
+eventora_enable_coverage(eventora_cli)
+
+add_executable(load_tester tests/load/load_tester.c tests/load/metrics.c)
+target_link_libraries(load_tester PRIVATE eventora_client Threads::Threads)
+eventora_apply_warnings(load_tester)
 
 if(EVENTORA_BUILD_UI)
     find_package(PkgConfig QUIET)
@@ -166,6 +172,8 @@ if(EVENTORA_BUILD_UI)
             src/ui/window.c
             src/ui/dashboard.c
             src/ui/editor.c
+            src/ui/people.c
+            src/ui/notifications.c
         )
         target_include_directories(eventora_desktop PUBLIC src/ui)
         target_link_libraries(eventora_desktop PUBLIC eventora_client PkgConfig::GTK4)
@@ -174,6 +182,7 @@ if(EVENTORA_BUILD_UI)
         add_executable(eventora_ui src/ui/main.c)
         target_link_libraries(eventora_ui PRIVATE eventora_desktop)
         eventora_apply_warnings(eventora_ui)
+        eventora_enable_coverage(eventora_ui)
     else()
         message(WARNING "Thiếu pkg-config hoặc GTK >= 4.8. Bỏ qua eventora_ui, xem docs/RUN_UI.md")
     endif()
@@ -183,6 +192,7 @@ endif()
 if(EVENTORA_BUILD_TESTS)
     enable_testing()
 
+    set(eventora_c_tests)
     function(eventora_add_unit_test test_name source_file)
         add_executable(${test_name} ${source_file})
         target_include_directories(${test_name} PRIVATE
@@ -191,6 +201,7 @@ if(EVENTORA_BUILD_TESTS)
         target_link_libraries(${test_name} PRIVATE ${ARGN})
         eventora_apply_warnings(${test_name})
         add_test(NAME ${test_name} COMMAND ${test_name})
+        set(eventora_c_tests ${eventora_c_tests} ${test_name} PARENT_SCOPE)
     endfunction()
 
     eventora_add_unit_test(unit_common tests/unit/test_common.c eventora_common)
@@ -198,13 +209,19 @@ if(EVENTORA_BUILD_TESTS)
     eventora_add_unit_test(unit_server_config tests/unit/test_server_config.c eventora_server_core)
     eventora_add_unit_test(unit_logger tests/unit/test_logger.c eventora_server_core Threads::Threads)
     eventora_add_unit_test(unit_client tests/unit/test_client.c eventora_client)
+    eventora_add_unit_test(unit_load_metrics tests/unit/test_load_metrics.c Threads::Threads)
+    target_include_directories(unit_load_metrics PRIVATE tests/load)
+    target_sources(unit_load_metrics PRIVATE tests/load/metrics.c)
     eventora_add_unit_test(unit_tcp tests/unit/test_tcp.c eventora_server_core eventora_client)
+    eventora_add_unit_test(unit_loop tests/unit/test_loop.c eventora_server_core eventora_client Threads::Threads)
+    set_tests_properties(unit_loop PROPERTIES TIMEOUT 15)
     eventora_add_unit_test(unit_ping tests/unit/test_ping.c eventora_server_core eventora_client Threads::Threads)
     eventora_add_unit_test(unit_pool tests/unit/test_pool.c eventora_server_core Threads::Threads)
     eventora_add_unit_test(unit_storage tests/unit/test_storage.c eventora_server_core Threads::Threads)
     eventora_add_unit_test(unit_auth tests/unit/test_auth.c eventora_server_core)
     eventora_add_unit_test(unit_push tests/unit/test_push.c eventora_server_core eventora_client)
     eventora_add_unit_test(unit_events tests/unit/test_events.c eventora_server_core)
+    eventora_add_unit_test(unit_participation tests/unit/test_participation.c eventora_server_core)
     foreach(suite IN ITEMS send respond unfriend lists)
         eventora_add_unit_test(unit_friends_${suite} tests/unit/test_friends_${suite}.c eventora_server_core)
         set_tests_properties(unit_friends_${suite} PROPERTIES TIMEOUT 10)
@@ -217,6 +234,30 @@ if(EVENTORA_BUILD_TESTS)
 
     find_package(Python3 COMPONENTS Interpreter)
     if(Python3_FOUND)
+        # Chạy riêng để Memcheck không ảnh hưởng số liệu hiệu năng hoặc CTest thường.
+        add_custom_target(check_resources
+            COMMAND Python3::Interpreter -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/load/check_resources.py
+                    --build $<TARGET_FILE_DIR:eventora_server> --tests ${eventora_c_tests}
+            DEPENDS eventora_server eventora_cli ${eventora_c_tests}
+            USES_TERMINAL VERBATIM)
+        add_test(NAME smoke_load_tester
+            COMMAND Python3::Interpreter -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/load/run.py
+                    --build $<TARGET_FILE_DIR:load_tester> --smoke)
+        set_tests_properties(smoke_load_tester PROPERTIES TIMEOUT 60)
+        add_test(NAME unit_load_checks
+            COMMAND Python3::Interpreter -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/load/test_checks.py)
+        find_program(OPENSSL_CLI openssl)
+        if(OPENSSL_CLI)
+            add_test(NAME unit_loop_tls COMMAND Python3::Interpreter -B
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/loop_tls.py $<TARGET_FILE:unit_loop> ${OPENSSL_CLI})
+            set_tests_properties(unit_loop_tls PROPERTIES TIMEOUT 20)
+            set(TLS_TEST ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_tls.py
+                         $<TARGET_FILE:eventora_server> $<TARGET_FILE:eventora_cli> ${OPENSSL_CLI})
+            add_test(NAME integration_tls COMMAND Python3::Interpreter -B ${TLS_TEST})
+            set_tests_properties(integration_tls PROPERTIES TIMEOUT 60)
+        else()
+            message(WARNING "Cần lệnh openssl để tạo chứng chỉ cho kiểm thử TLS")
+        endif()
         add_test(NAME integration_accounts
             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_accounts.py
                     $<TARGET_FILE:integration_server_io>)
@@ -226,11 +267,21 @@ if(EVENTORA_BUILD_TESTS)
         add_test(NAME integration_events
             COMMAND Python3::Interpreter -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_events.py
                     $<TARGET_FILE:integration_server_io>)
-        set_tests_properties(integration_accounts integration_friends integration_events PROPERTIES TIMEOUT 75)
+        add_test(NAME integration_participation
+            COMMAND Python3::Interpreter -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_participation.py
+                    $<TARGET_FILE:integration_server_io>)
+        set_tests_properties(integration_accounts integration_friends integration_events
+                             integration_participation PROPERTIES TIMEOUT 75)
         if(TARGET eventora_desktop)
             find_program(XVFB_RUN xvfb-run)
             find_program(XAUTH xauth)
             if(XVFB_RUN AND XAUTH)
+                add_executable(unit_ui tests/unit/test_ui.c)
+                target_link_libraries(unit_ui PRIVATE eventora_desktop)
+                eventora_apply_warnings(unit_ui)
+                add_test(NAME unit_ui COMMAND ${XVFB_RUN} -a $<TARGET_FILE:unit_ui>)
+                set_tests_properties(unit_ui PROPERTIES TIMEOUT 20
+                    ENVIRONMENT "GTK_A11Y=none;GSK_RENDERER=cairo;GDK_BACKEND=x11;G_DEBUG=fatal-criticals")
                 add_executable(integration_ui tests/integration/test_ui.c)
                 target_link_libraries(integration_ui PRIVATE eventora_desktop)
                 eventora_apply_warnings(integration_ui)
@@ -238,6 +289,13 @@ if(EVENTORA_BUILD_TESTS)
                     COMMAND ${XVFB_RUN} -a $<TARGET_FILE:Python3::Interpreter> -B
                             ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_ui.py
                             $<TARGET_FILE:integration_server_io> $<TARGET_FILE:integration_ui>)
+                if(OPENSSL_CLI)
+                    add_test(NAME integration_tls_ui
+                        COMMAND ${XVFB_RUN} -a $<TARGET_FILE:Python3::Interpreter> -B
+                                ${TLS_TEST} $<TARGET_FILE:integration_ui>)
+                    set_tests_properties(integration_tls_ui PROPERTIES TIMEOUT 75
+                        ENVIRONMENT "GTK_A11Y=none;GSK_RENDERER=cairo;GDK_BACKEND=x11;G_DEBUG=fatal-criticals")
+                endif()
                 set_tests_properties(integration_ui PROPERTIES TIMEOUT 60
                     ENVIRONMENT "GTK_A11Y=none;GSK_RENDERER=cairo;GDK_BACKEND=x11;G_DEBUG=fatal-criticals")
             else()
@@ -254,11 +312,15 @@ if(EVENTORA_BUILD_TESTS)
 endif()
 
 # 7. Mục tiêu tiện ích sinh báo cáo độ bao phủ bằng scripts/coverage.sh
-if(EVENTORA_ENABLE_COVERAGE)
+if(EVENTORA_ENABLE_COVERAGE AND EVENTORA_BUILD_TESTS)
     add_custom_target(coverage
         COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/scripts/coverage.sh ${CMAKE_BINARY_DIR} 90
+        DEPENDS ${eventora_c_tests} eventora_cli eventora_server
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
         COMMENT "Chạy kiểm thử và xuất báo cáo độ bao phủ LCOV"
         USES_TERMINAL
     )
+    if(TARGET unit_ui)
+        add_dependencies(coverage unit_ui eventora_ui)
+    endif()
 endif()

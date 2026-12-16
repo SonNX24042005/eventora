@@ -2,6 +2,8 @@
 set -euo pipefail
 
 BUILD_DIR="${1:-build}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OBJECTS="$BUILD_DIR/CMakeFiles"
 MIN_LINE_COVERAGE="${2:-90}"
 
 for tool in ctest lcov genhtml python3; do
@@ -22,18 +24,10 @@ LCOV_MAJOR="${LCOV_MAJOR:-1}"
 
 if [ "$LCOV_MAJOR" -ge 2 ]; then
     BRANCH_RC=(--rc branch_coverage=1)
-    CAPTURE_IGNORE=(--ignore-errors mismatch,gcov,inconsistent,unused,empty)
-    MERGE_IGNORE=(--ignore-errors empty,inconsistent,corrupt)
-    REMOVE_IGNORE=(--ignore-errors unused,empty,inconsistent)
-    SUMMARY_IGNORE=(--ignore-errors empty)
-    GENHTML_ARGS=(--branch-coverage --ignore-errors inconsistent,corrupt,source,empty)
+    CAPTURE_ARGS=(--rc geninfo_unexecuted_blocks=1)
 else
     BRANCH_RC=(--rc lcov_branch_coverage=1)
-    CAPTURE_IGNORE=()
-    MERGE_IGNORE=()
-    REMOVE_IGNORE=()
-    SUMMARY_IGNORE=()
-    GENHTML_ARGS=(--branch-coverage)
+    CAPTURE_ARGS=()
 fi
 
 BASE_INFO="$BUILD_DIR/coverage_base.info"
@@ -43,55 +37,54 @@ FINAL_INFO="$BUILD_DIR/coverage.info"
 HTML_DIR="$BUILD_DIR/coverage_html"
 
 echo "==> Đặt lại bộ đếm coverage và chụp baseline ($LCOV_VER)"
-lcov --zerocounters --directory "$BUILD_DIR"
+lcov --zerocounters --directory "$OBJECTS"
 lcov --capture --initial \
-    --directory "$BUILD_DIR" \
+    --directory "$OBJECTS" \
     --output-file "$BASE_INFO" \
     "${BRANCH_RC[@]}" \
-    "${CAPTURE_IGNORE[@]}"
+    "${CAPTURE_ARGS[@]}"
 
-echo "==> Chạy toàn bộ bộ kiểm thử CTest"
-ctest --test-dir "$BUILD_DIR" --output-on-failure
+echo "==> Chỉ chạy unit test để đo coverage"
+ctest --test-dir "$BUILD_DIR" -R '^unit_' --no-tests=error --output-on-failure
 
 echo "==> Thu thập dữ liệu coverage và ghép với baseline"
 lcov --capture \
-    --directory "$BUILD_DIR" \
+    --directory "$OBJECTS" \
     --output-file "$TEST_INFO" \
     "${BRANCH_RC[@]}" \
-    "${CAPTURE_IGNORE[@]}"
+    "${CAPTURE_ARGS[@]}"
 
 lcov --add-tracefile "$BASE_INFO" \
     --add-tracefile "$TEST_INFO" \
     --output-file "$TOTAL_INFO" \
-    "${BRANCH_RC[@]}" \
-    "${MERGE_IGNORE[@]}"
+    "${BRANCH_RC[@]}"
 
-lcov --remove "$TOTAL_INFO" \
-    '/usr/*' \
-    '*/tests/*' \
-    --output-file "$FINAL_INFO" \
-    "${BRANCH_RC[@]}" \
-    "${REMOVE_IGNORE[@]}"
+lcov --extract "$TOTAL_INFO" "$ROOT/src/*" \
+    --output-file "$FINAL_INFO" "${BRANCH_RC[@]}"
 
 echo "==> Sinh báo cáo HTML tại $HTML_DIR"
 genhtml "$FINAL_INFO" \
     --output-directory "$HTML_DIR" \
-    "${GENHTML_ARGS[@]}"
+    --branch-coverage --prefix "$ROOT" --title "Eventora · Unit tests"
 
 echo "==> Tóm tắt độ bao phủ LCOV"
-lcov --summary "$FINAL_INFO" "${BRANCH_RC[@]}" "${SUMMARY_IGNORE[@]}"
+lcov --summary "$FINAL_INFO" "${BRANCH_RC[@]}"
 
-python3 - "$FINAL_INFO" "$MIN_LINE_COVERAGE" << 'EOF'
+python3 - "$FINAL_INFO" "$MIN_LINE_COVERAGE" "$ROOT" << 'EOF'
 import os
 import sys
+from pathlib import Path
 
 info_path = sys.argv[1]
 min_line = float(sys.argv[2])
 
+sources = set((Path(sys.argv[3]) / "src").rglob("*.c"))
 lf = lh = fnf = fnh = brf = brh = 0
 with open(info_path, encoding="utf-8") as fh:
     for line in fh:
-        if line.startswith("LF:"):
+        if line.startswith("SF:"):
+            sources.discard(Path(line[3:].strip()))
+        elif line.startswith("LF:"):
             lf += int(line[3:].strip())
         elif line.startswith("LH:"):
             lh += int(line[3:].strip())
@@ -104,6 +97,10 @@ with open(info_path, encoding="utf-8") as fh:
         elif line.startswith("BRH:"):
             brh += int(line[4:].strip())
 
+if sources:
+    sys.exit("LCOV thiếu mã nguồn. Kiểm tra cấu hình GTK và coverage. " + ", ".join(map(str, sorted(sources))))
+if brf == 0:
+    sys.exit("LCOV thiếu dữ liệu nhánh.")
 if lf == 0:
     print("Lỗi: không tìm thấy dòng mã nào được đo trong coverage.info.", file=sys.stderr)
     sys.exit(1)
@@ -122,7 +119,7 @@ else:
 summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
 if summary_file:
     with open(summary_file, "a", encoding="utf-8") as out:
-        out.write("## Báo cáo độ bao phủ mã nguồn (LCOV)\n\n")
+        out.write("## Báo cáo độ bao phủ unit test (LCOV)\n\n")
         out.write("| Chỉ số | Độ bao phủ | Chi tiết |\n")
         out.write("| :--- | :---: | :---: |\n")
         out.write(f"| Line coverage | {line_pct:.2f}% | {lh} / {lf} |\n")
