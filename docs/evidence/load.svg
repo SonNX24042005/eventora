@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 870" width="1280" height="870">
+<title>Eventora · Thông lượng và độ trễ của bốn kịch bản</title>
+<g font-family="DejaVu Sans, sans-serif">
+<rect x="0" y="0" width="1280.00" height="870" rx="0" fill="#f0f4f8"/>
+<text x="40" y="50" font-size="30" fill="#142e49" font-weight="bold" text-anchor="start">Eventora   /   Kiểm thử chịu tải</text>
+<text x="40" y="82" font-size="17" fill="#45617b" font-weight="normal" text-anchor="start">TCP trên máy phát triển   •   22/12/2026   •   Mỗi lượt dùng server và dữ liệu riêng</text>
+<rect x="32" y="110" width="596.00" height="264" rx="14" fill="#ffffff"/>
+<rect x="650" y="110" width="598.00" height="264" rx="14" fill="#ffffff"/>
+<rect x="32" y="396" width="764.00" height="406" rx="14" fill="#ffffff"/>
+<rect x="818" y="396" width="430.00" height="406" rx="14" fill="#ffffff"/>
+<text x="57" y="150" font-size="22" fill="#142e49" font-weight="bold" text-anchor="start">A   Giữ kết nối</text>
+<text x="57" y="183" font-size="16" fill="#45617b" font-weight="normal" text-anchor="start">Số phiên</text>
+<text x="210" y="183" font-size="16" fill="#45617b" font-weight="normal" text-anchor="start">PING thành công mỗi giây</text>
+<text x="57" y="218" font-size="17" fill="#142e49" font-weight="normal" text-anchor="start">100</text>
+<rect x="210" y="204" width="298.00" height="14" rx="3" fill="#eaf0f6"/>
+<rect x="210" y="204" width="14.90" height="14" rx="3" fill="#007e75"/>
+<text x="598" y="217" font-size="16" fill="#142e49" font-weight="bold" text-anchor="end">100,00</text>
+<text x="57" y="257" font-size="17" fill="#142e49" font-weight="normal" text-anchor="start">500</text>
+<rect x="210" y="243" width="298.00" height="14" rx="3" fill="#eaf0f6"/>
+<rect x="210" y="243" width="74.50" height="14" rx="3" fill="#007e75"/>
+<text x="598" y="256" font-size="16" fill="#142e49" font-weight="bold" text-anchor="end">499,99</text>
+<text x="57" y="296" font-size="17" fill="#142e49" font-weight="normal" text-anchor="start">1.000</text>
+<rect x="210" y="282" width="298.00" height="14" rx="3" fill="#eaf0f6"/>
+<rect x="210" y="282" width="149.00" height="14" rx="3" fill="#007e75"/>
+<text x="598" y="295" font-size="16" fill="#142e49" font-weight="bold" text-anchor="end">999,99</text>
+<text x="57" y="335" font-size="17" fill="#142e49" font-weight="normal" text-anchor="start">2.000</text>
+<rect x="210" y="321" width="298.00" height="14" rx="3" fill="#eaf0f6"/>
+<rect x="210" y="321" width="298.00" height="14" rx="3" fill="#007e75"/>
+<text x="598" y="334" font-size="16" fill="#142e49" font-weight="bold" text-anchor="end">1.999,98</text>
+<text x="675" y="150" font-size="22" fill="#142e49" font-weight="bold" text-anchor="start">B   Đăng nhập đồng thời</text>
+<text x="675" y="183" font-size="16" fill="#45617b" font-weight="normal" text-anchor="start">100/100 thành công   •   Độ trễ đăng nhập (ms)</text>
+<text x="675" y="218" font-size="17" fill="#142e49" font-weight="normal" text-anchor="start">p50</text>
+<rect x="755" y="204" width="365.00" height="14" rx="3" fill="#eaf0f6"/>
+<rect x="755" y="204" width="184.81" height="14" rx="3" fill="#3964bb"/>
+<text x="1210" y="217" font-size="16" fill="#142e49" font-weight="bold" text-anchor="end">1.867,03</text>
+<text x="675" y="257" font-size="17" fill="#142e49" font-weight="normal" text-anchor="start">p95</text>
+<rect x="755" y="243" width="365.00" height="14" rx="3" fill="#eaf0f6"/>
+<rect x="755" y="243" width="348.38" height="14" rx="3" fill="#3964bb"/>
+<text x="1210" y="256" font-size="16" fill="#142e49" font-weight="bold" text-anchor="end">3.519,45</text>
+<text x="675" y="296" font-size="17" fill="#142e49" font-weight="normal" text-anchor="start">p99</text>
+<rect x="755" y="282" width="365.00" height="14" rx="3" fill="#eaf0f6"/>
+<rect x="755" y="282" width="365.00" height="14" rx="3" fill="#3964bb"/>
+<text x="1210" y="295" font-size="16" fill="#142e49" font-weight="bold" text-anchor="end">3.687,37</text>
+<text x="675" y="347" font-size="16" fill="#45617b" font-weight="normal" text-anchor="start">26,66 lượt đăng nhập mỗi giây</text>
+<text x="57" y="437" font-size="22" fill="#142e49" font-weight="bold" text-anchor="start">C   Tải hỗn hợp   ·   p95 theo lệnh (ms)</text>
+<rect x="57" y="461" width="14.00" height="14" rx="3" fill="#007e75"/>
+<text x="80" y="474" font-size="15" fill="#45617b" font-weight="normal" text-anchor="start">100 phiên · 500 ms/lệnh/phiên</text>
+<rect x="381" y="461" width="14.00" height="14" rx="3" fill="#3964bb"/>
+<text x="404" y="474" font-size="15" fill="#45617b" font-weight="normal" text-anchor="start">1.000 phiên · 1.000 ms/lệnh/phiên</text>
+<text x="57" y="516" font-size="15" fill="#142e49" font-weight="normal" text-anchor="start">PING</text>
+<rect x="279" y="500" width="9.49" height="9" rx="2" fill="#007e75"/>
+<text x="296.4903358299106" y="509" font-size="13" fill="#007e75" font-weight="bold" text-anchor="start">0,203</text>
+<rect x="279" y="514" width="40.95" height="9" rx="2" fill="#3964bb"/>
+<text x="327.9533703793187" y="523" font-size="13" fill="#3964bb" font-weight="bold" text-anchor="start">0,876</text>
+<text x="57" y="558" font-size="15" fill="#142e49" font-weight="normal" text-anchor="start">GET_EVENTS</text>
+<rect x="279" y="542" width="85.32" height="9" rx="2" fill="#007e75"/>
+<text x="372.31952162358056" y="551" font-size="13" fill="#007e75" font-weight="bold" text-anchor="start">1,825</text>
+<rect x="279" y="556" width="387.00" height="9" rx="2" fill="#3964bb"/>
+<text x="674.0" y="565" font-size="13" fill="#3964bb" font-weight="bold" text-anchor="start">8,278</text>
+<text x="57" y="600" font-size="15" fill="#142e49" font-weight="normal" text-anchor="start">GET_EVENT_DETAIL</text>
+<rect x="279" y="584" width="23.61" height="9" rx="2" fill="#007e75"/>
+<text x="310.6089635177579" y="593" font-size="13" fill="#007e75" font-weight="bold" text-anchor="start">0,505</text>
+<rect x="279" y="598" width="44.51" height="9" rx="2" fill="#3964bb"/>
+<text x="331.5064025126842" y="607" font-size="13" fill="#3964bb" font-weight="bold" text-anchor="start">0,952</text>
+<text x="57" y="642" font-size="15" fill="#142e49" font-weight="normal" text-anchor="start">CREATE_EVENT</text>
+<rect x="279" y="626" width="38.10" height="9" rx="2" fill="#007e75"/>
+<text x="325.10159458806476" y="635" font-size="13" fill="#007e75" font-weight="bold" text-anchor="start">0,815</text>
+<rect x="279" y="640" width="93.41" height="9" rx="2" fill="#3964bb"/>
+<text x="380.4073447692679" y="649" font-size="13" fill="#3964bb" font-weight="bold" text-anchor="start">1,998</text>
+<text x="57" y="684" font-size="15" fill="#142e49" font-weight="normal" text-anchor="start">UPDATE_EVENT</text>
+<rect x="279" y="668" width="38.48" height="9" rx="2" fill="#007e75"/>
+<text x="325.4755979705243" y="677" font-size="13" fill="#007e75" font-weight="bold" text-anchor="start">0,823</text>
+<rect x="279" y="682" width="93.50" height="9" rx="2" fill="#3964bb"/>
+<text x="380.5008456148828" y="691" font-size="13" fill="#3964bb" font-weight="bold" text-anchor="start">2,000</text>
+<text x="57" y="726" font-size="15" fill="#142e49" font-weight="normal" text-anchor="start">SEND_FRIEND_REQUEST</text>
+<rect x="279" y="710" width="24.59" height="9" rx="2" fill="#007e75"/>
+<text x="311.59072239671417" y="719" font-size="13" fill="#007e75" font-weight="bold" text-anchor="start">0,526</text>
+<rect x="279" y="724" width="89.76" height="9" rx="2" fill="#3964bb"/>
+<text x="376.7608117902875" y="733" font-size="13" fill="#3964bb" font-weight="bold" text-anchor="start">1,920</text>
+<text x="57" y="768" font-size="15" fill="#142e49" font-weight="normal" text-anchor="start">INVITE_TO_EVENT</text>
+<rect x="279" y="752" width="41.56" height="9" rx="2" fill="#007e75"/>
+<text x="328.56112587581543" y="761" font-size="13" fill="#007e75" font-weight="bold" text-anchor="start">0,889</text>
+<rect x="279" y="766" width="116.60" height="9" rx="2" fill="#3964bb"/>
+<text x="403.5955544817589" y="775" font-size="13" fill="#3964bb" font-weight="bold" text-anchor="start">2,494</text>
+<text x="843" y="437" font-size="22" fill="#142e49" font-weight="bold" text-anchor="start">D   Truyền dòng khi có tải</text>
+<text x="843" y="474" font-size="16" fill="#45617b" font-weight="normal" text-anchor="start">p95 của hai phiên phụ (ms)</text>
+<text x="843" y="519" font-size="17" fill="#142e49" font-weight="bold" text-anchor="start">Chia lệnh thành mảnh 2–5 byte</text>
+<rect x="843" y="541" width="282.00" height="14" rx="3" fill="#eaf0f6"/>
+<rect x="843" y="541" width="282.00" height="14" rx="3" fill="#007e75"/>
+<text x="1215" y="554" font-size="16" fill="#142e49" font-weight="bold" text-anchor="end">9,309</text>
+<text x="843" y="587" font-size="16" fill="#45617b" font-weight="normal" text-anchor="start">120 phản hồi đúng</text>
+<text x="843" y="652" font-size="17" fill="#142e49" font-weight="bold" text-anchor="start">Gộp 20 lệnh mỗi lần gửi</text>
+<rect x="843" y="674" width="282.00" height="14" rx="3" fill="#eaf0f6"/>
+<rect x="843" y="674" width="83.34" height="14" rx="3" fill="#007e75"/>
+<text x="1215" y="687" font-size="16" fill="#142e49" font-weight="bold" text-anchor="end">2,751</text>
+<text x="843" y="720" font-size="16" fill="#45617b" font-weight="normal" text-anchor="start">2.400 phản hồi đúng</text>
+<text x="843" y="773" font-size="15" fill="#45617b" font-weight="normal" text-anchor="start">Thời gian chia lệnh gồm cả lúc chờ gửi.</text>
+<text x="40" y="844" font-size="16" fill="#45617b" font-weight="normal" text-anchor="start">p95 là mốc mà 95% phản hồi thành công có thời gian chờ không vượt quá. Mỗi biểu đồ có thang đo riêng.</text>
+</g></svg>
