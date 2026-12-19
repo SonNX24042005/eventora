@@ -98,13 +98,13 @@ flowchart TD
 ### Giai đoạn 5 — tuần 5 (`08/12/2026` – `14/12/2026`): tham gia sự kiện, hoàn thiện UI & nâng cấp bảo mật
 - **Mục tiêu điểm tính năng**: **+4 điểm** (lũy kế: **20/20 — hoàn tất 100% tính năng**).
 - **Đầu việc cần hoàn thành**:
-  - [ ] `gd05-01` **[1 điểm]** Cài đặt chức năng **gửi lời mời tham gia sự kiện** tới bạn bè (kèm thông báo đẩy thời gian thực).
-  - [ ] `gd05-02` **[1 điểm]** Cài đặt chức năng **chấp nhận lời mời tham gia** sự kiện từ bạn bè.
-  - [ ] `gd05-03` **[1 điểm]** Cài đặt chức năng **yêu cầu tham gia sự kiện** đối với các sự kiện công khai (`public`).
-  - [ ] `gd05-04` **[1 điểm]** Cài đặt chức năng **chấp nhận yêu cầu tham gia sự kiện** dành cho người tổ chức.
-  - [ ] `gd05-05` Hoàn thiện toàn bộ các màn hình trên giao diện người dùng (UI) và luồng thông báo trực quan.
-  - [ ] `gd05-06` *(Điểm cộng nâng cao)* Tích hợp tùy chọn mã hóa kênh truyền TLS bằng thư viện `OpenSSL`.
-  - [ ] `gd05-07` Hoàn tất bộ unit test cho phân hệ tham gia sự kiện (`coverage > 90%`).
+  - [x] `gd05-01` **[1 điểm]** Cài đặt chức năng **gửi lời mời tham gia sự kiện** tới bạn bè (kèm thông báo đẩy thời gian thực).
+  - [x] `gd05-02` **[1 điểm]** Cài đặt chức năng **chấp nhận hoặc từ chối lời mời tham gia** sự kiện từ bạn bè.
+  - [x] `gd05-03` **[1 điểm]** Cài đặt chức năng **yêu cầu tham gia sự kiện** đối với các sự kiện công khai (`public`).
+  - [x] `gd05-04` **[1 điểm]** Cài đặt chức năng **duyệt hoặc từ chối yêu cầu tham gia sự kiện** dành cho người tổ chức.
+  - [x] `gd05-05` Hoàn thiện toàn bộ các màn hình trên giao diện người dùng (UI) và luồng thông báo trực quan.
+  - [x] `gd05-06` *(Điểm cộng nâng cao)* Tích hợp tùy chọn mã hóa kênh truyền TLS bằng thư viện `OpenSSL`.
+  - [x] `gd05-07` Hoàn tất bộ unit test cho phân hệ tham gia sự kiện (`coverage > 90%`).
 - **Kiểm tra kỷ luật tuần 5**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
 
 ---
@@ -112,10 +112,10 @@ flowchart TD
 ### Giai đoạn 6 — tuần 6 (`15/12/2026` – `21/12/2026`): kiểm thử chịu tải, tối ưu chất lượng & viết báo cáo
 - **Mục tiêu**: đáp ứng trọn vẹn các điều kiện kỹ thuật bắt buộc trước mốc dự kiến đầu tiên (`22/12/2026`).
 - **Đầu việc cần hoàn thành**:
-  - [ ] `gd06-01` Xây dựng công cụ **kiểm thử khả năng chịu tải (`load_tester`)** giả lập đồng thời hàng trăm đến hàng nghìn kết nối, đo thông lượng (`requests/sec`) và độ trễ (`p50`, `p95`, `p99`).
-  - [ ] `gd06-02` Kiểm tra rò rỉ bộ nhớ và rò rỉ file descriptor bằng `Valgrind`, xử lý triệt để các cảnh báo biên dịch.
-  - [ ] `gd06-03` Xuất báo cáo HTML độ bao phủ bằng `LCOV`, xác nhận tổng độ bao phủ **unit test > 90%**.
-  - [ ] `gd06-04` Chụp kết quả kiểm thử giao thức bằng `Netcat` (`nc`), bắt gói `Wireshark`, biểu đồ chịu tải và bảng `coverage`.
+  - [x] `gd06-01` Xây dựng công cụ **kiểm thử khả năng chịu tải (`load_tester`)** giả lập đồng thời hàng trăm đến hàng nghìn kết nối, đo thông lượng (`requests/sec`) và độ trễ (`p50`, `p95`, `p99`). Xem [hướng dẫn](./docs/LOAD_TEST.md) và [kết quả](./docs/LOAD_RESULTS.md).
+  - [x] `gd06-02` Kiểm tra rò rỉ bộ nhớ và rò rỉ file descriptor bằng `Valgrind`, xử lý triệt để các cảnh báo biên dịch. Xem [kết quả và cách chạy lại](./docs/RESOURCE_CHECK.md).
+  - [x] `gd06-03` Xuất báo cáo HTML bằng `LCOV`. [Độ bao phủ dòng của unit test](./docs/TEST_EVIDENCE.md#độ-bao-phủ-unit-test) đạt **91,02%** (4.878/5.359 dòng).
+  - [x] `gd06-04` Thu thập [ảnh Netcat, bản ghi Wireshark, biểu đồ chịu tải và bảng độ bao phủ](./docs/TEST_EVIDENCE.md).
   - [ ] `gd06-05` Hoàn thiện **tệp báo cáo chi tiết** và **slide thuyết trình**.
 - **Kiểm tra kỷ luật tuần 6**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
 
@@ -136,7 +136,7 @@ flowchart TD
 | :--- | :--- | :---: |
 | Kho lưu trữ GitHub công khai | Đã tạo `public` repo và điền link vào sheet lớp | `[x]` |
 | Độ hoàn thiện chức năng | Hoàn thành đủ 17/17 tính năng (20/20 điểm) | `[ ]` |
-| Kiểm thử đơn vị (unit test) | Độ bao phủ mã nguồn (`coverage`) đạt `> 90%` | `[ ]` |
-| Kiểm thử khả năng chịu tải | Có công cụ test tải, kịch bản rõ ràng và số liệu đo đạc | `[ ]` |
+| Kiểm thử đơn vị (unit test) | Độ bao phủ mã nguồn (`coverage`) đạt `> 90%` | `[x]` |
+| Kiểm thử khả năng chịu tải | Có công cụ test tải, kịch bản rõ ràng và số liệu đo đạc | `[x]` |
 | Kỷ luật Git hàng tuần | Mỗi tuần ≥ 5 commit, cách nhau ≥ 30 phút, đủ 2 thành viên | `[ ]` |
 | Bộ hồ sơ bàn giao cuối kỳ | Đầy đủ file báo cáo + slide + toàn bộ mã nguồn | `[ ]` |

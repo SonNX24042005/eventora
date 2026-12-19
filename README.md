@@ -6,6 +6,14 @@
 
 Xem [hướng dẫn chạy giao diện GTK 4 trên Linux và Windows qua WSL 2](./docs/RUN_UI.md). Sau khi biên dịch, chạy `./build/eventora_server` và `./build/eventora_ui` trong hai terminal riêng. Có thể mở thêm `./build/eventora_cli` để đối chiếu bản tin TCP.
 
+Mặc định Eventora dùng TCP thuần. Để bảo vệ mật khẩu, lệnh và thông báo trên đường truyền, [bật TLS cho cả server và từng client](./docs/RUN_UI.md#bật-tls-cho-server-cli-và-gtk).
+
+Xem [cách chạy kiểm thử chịu tải](./docs/LOAD_TEST.md) và [kết quả đo bốn kịch bản](./docs/LOAD_RESULTS.md). Công cụ tự khởi động server cục bộ với dữ liệu tạm.
+
+Dùng `cmake --build build --target check_resources` để [kiểm tra bộ nhớ và file descriptor bằng Valgrind](./docs/RESOURCE_CHECK.md).
+
+Xem [báo cáo unit test và bằng chứng kiểm thử](./docs/TEST_EVIDENCE.md) để xuất HTML bằng LCOV, đối chiếu Netcat với Wireshark và xem biểu đồ tải.
+
 ## Tính năng cốt lõi
 
 - **Đăng ký tài khoản mới**: tạo tài khoản người dùng mới trên hệ thống.
