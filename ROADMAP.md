@@ -90,7 +90,7 @@ flowchart TD
   - [x] `gd04-03` **[1 điểm]** Cài đặt chức năng **sửa thông tin sự kiện** (chỉ cho phép người tạo sự kiện chỉnh sửa, trả lỗi `403` nếu không đủ quyền).
   - [x] `gd04-04` **[1 điểm]** Cài đặt chức năng **xóa thông tin sự kiện** (kiểm tra quyền sở hữu và dọn dữ liệu lời mời/yêu cầu liên quan).
   - [x] `gd04-05` Khởi dựng giao diện người dùng (UI) ghép nối với lõi mạng `C/C++ client` cho màn hình đăng nhập, bạn bè và danh sách sự kiện.
-  - [ ] `gd04-06` Viết unit test cho toàn bộ nghiệp vụ sự kiện, giữ vững `coverage > 90%`.
+  - [x] `gd04-06` Viết unit test cho toàn bộ nghiệp vụ sự kiện, giữ vững `coverage > 90%`.
 - **Kiểm tra kỷ luật tuần 4**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
 
 ---
