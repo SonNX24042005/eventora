@@ -2,6 +2,10 @@
 
 Ứng dụng quản lý sự kiện và kết nối bạn bè.
 
+## Chạy thử
+
+Xem [hướng dẫn chạy giao diện GTK 4 trên Linux và Windows qua WSL 2](./docs/RUN_UI.md). Sau khi biên dịch, chạy `./build/eventora_server` và `./build/eventora_ui` trong hai terminal riêng. Có thể mở thêm `./build/eventora_cli` để đối chiếu bản tin TCP.
+
 ## Tính năng cốt lõi
 
 - **Đăng ký tài khoản mới**: tạo tài khoản người dùng mới trên hệ thống.
