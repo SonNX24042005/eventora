@@ -1,6 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "eventora/server/storage.h"
-#include "eventora/common/config.h"
+#include "eventora/server/peer.h"
 #include "test_framework.h"
 
 #include <pthread.h>
@@ -152,9 +152,49 @@ EV_TEST(test_locked_writer_retries) {
 }
 
 /* Làm cho cả bốn luồng cùng có việc trước khi thử tạo một tài khoản. */
+static pthread_barrier_t start;
+static uintptr_t connections[4];
+static int results[4];
+
+static void race_insert(eventora_job_t *job, sqlite3 *db) {
+    connections[job->slot] = (uintptr_t)db;
+    pthread_barrier_wait(&start);
+    results[job->slot] = db && scalar(db, "PRAGMA foreign_keys") == 1
+                         ? eventora_user_create(db, &sample, NULL) : SQLITE_ERROR;
+}
+
+EV_TEST(test_distinct_worker_connections_and_unique_username) {
+    char path[] = "/tmp/eventora-pool-XXXXXX";
+    EV_ASSERT_EQ_INT(make_file(path), 0);
+    EV_ASSERT_EQ_INT(eventora_db_init(path), SQLITE_OK);
+    EV_ASSERT_EQ_INT(pthread_barrier_init(&start, NULL, 4), 0);
+    eventora_pool_t *pool = eventora_pool_create(2, 2, path, race_insert);
+    EV_ASSERT_TRUE(pool != NULL);
+    for (size_t i = 0; i < 4; ++i) {
+        const char *line = i < 2 ? "REGISTER" : "PING";
+        eventora_job_t *job = eventora_job_new(line, strlen(line));
+        EV_ASSERT_TRUE(job != NULL);
+        job->slot = i;
+        EV_ASSERT_TRUE(eventora_pool_submit(pool, job));
+    }
+    eventora_pool_destroy(pool);
+    pthread_barrier_destroy(&start);
+    int created = 0;
+    for (size_t i = 0; i < 4; ++i) {
+        EV_ASSERT_TRUE(results[i] == SQLITE_OK || results[i] == SQLITE_CONSTRAINT_UNIQUE);
+        created += results[i] == SQLITE_OK;
+        for (size_t j = 0; j < i; ++j) {
+            EV_ASSERT_TRUE(connections[i] != connections[j]);
+        }
+    }
+    EV_ASSERT_EQ_INT(created, 1);
+    EV_ASSERT_EQ_INT(unlink(path), 0);
+}
+
 int main(void) {
     EV_RUN_TEST(test_schema_and_persistent_users);
     EV_RUN_TEST(test_refuse_incompatible_schema_and_rollback_partial_ddl);
     EV_RUN_TEST(test_locked_writer_retries);
+    EV_RUN_TEST(test_distinct_worker_connections_and_unique_username);
     EV_TEST_SUMMARY();
 }
