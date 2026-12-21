@@ -182,12 +182,16 @@ if(EVENTORA_BUILD_TESTS)
 
     find_package(Python3 COMPONENTS Interpreter)
     if(Python3_FOUND)
+        add_test(NAME integration_accounts
+            COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_accounts.py
+                    $<TARGET_FILE:integration_server_io>)
+        set_tests_properties(integration_accounts PROPERTIES TIMEOUT 75)
         add_test(
             NAME schema_check
             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/schema/check_schema.py
         )
     else()
-        message(WARNING "Không tìm thấy Python3; bỏ qua bài kiểm chứng lược đồ schema_check trong CTest")
+        message(WARNING "Không tìm thấy Python3 nên CTest bỏ qua các kiểm thử Python và giao diện")
     endif()
 endif()
 
