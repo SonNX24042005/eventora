@@ -1,9 +1,16 @@
+#define _GNU_SOURCE
 #include "eventora/common/config.h"
 #include "eventora/protocol/protocol.h"
 #include "eventora/server/server.h"
 
+#include <errno.h>
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/resource.h>
+#include <sys/signalfd.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 static void print_usage(void) {
     printf("Cách dùng: eventora_server [--version | --help]\n");
@@ -30,9 +37,45 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    printf("Khung eventora_server %s (%s) sẵn sàng (cổng mặc định %u)\n",
-           EVENTORA_VERSION,
-           eventora_protocol_version(),
-           (unsigned)cfg.port);
-    return 0;
+    struct rlimit limit;
+    if (getrlimit(RLIMIT_NOFILE, &limit) == 0 && limit.rlim_cur < cfg.max_clients + 32) {
+        limit.rlim_cur = cfg.max_clients + 32;
+        if (limit.rlim_cur > limit.rlim_max) {
+            limit.rlim_cur = limit.rlim_max;
+        }
+        if (setrlimit(RLIMIT_NOFILE, &limit) != 0) {
+            perror("Không thể tăng giới hạn socket");
+        }
+    }
+
+    /* Các luồng tạo sau đây thừa hưởng mặt nạ tín hiệu của luồng mạng. */
+    sigset_t signals;
+    sigemptyset(&signals);
+    sigaddset(&signals, SIGINT);
+    sigaddset(&signals, SIGTERM);
+    if (signal(SIGPIPE, SIG_IGN) == SIG_ERR || sigprocmask(SIG_BLOCK, &signals, NULL) < 0) {
+        perror("Không thể thiết lập tín hiệu server");
+        return 1;
+    }
+    int stop_fd = signalfd(-1, &signals, SFD_NONBLOCK | SFD_CLOEXEC);
+    if (stop_fd < 0) {
+        perror("Không thể theo dõi tín hiệu dừng");
+        return 1;
+    }
+    int listener = eventora_server_listen(cfg.bind_addr, cfg.port);
+    if (listener < 0) {
+        fprintf(stderr, "Không thể lắng nghe tại %s:%u (%s)\n",
+                cfg.bind_addr, (unsigned)cfg.port, strerror(errno));
+        close(stop_fd);
+        return 1;
+    }
+    if (mkdir("logs", 0750) < 0 && errno != EEXIST) {
+        perror("Không thể tạo thư mục ghi log");
+    }
+    if (mkdir("data", 0700) < 0 && errno != EEXIST) {
+        perror("Không thể tạo thư mục dữ liệu");
+    }
+    int result = eventora_server_run(listener, stop_fd, &cfg);
+    close(stop_fd);
+    return result;
 }
