@@ -35,6 +35,9 @@ jobs:
             build-essential \
             cmake \
             lcov \
+            libgtk-4-dev \
+            xvfb \
+            xauth \
             libsqlite3-dev \
             libssl-dev \
             pkg-config \

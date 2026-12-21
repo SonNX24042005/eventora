@@ -227,6 +227,23 @@ if(EVENTORA_BUILD_TESTS)
             COMMAND Python3::Interpreter -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_events.py
                     $<TARGET_FILE:integration_server_io>)
         set_tests_properties(integration_accounts integration_friends integration_events PROPERTIES TIMEOUT 75)
+        if(TARGET eventora_desktop)
+            find_program(XVFB_RUN xvfb-run)
+            find_program(XAUTH xauth)
+            if(XVFB_RUN AND XAUTH)
+                add_executable(integration_ui tests/integration/test_ui.c)
+                target_link_libraries(integration_ui PRIVATE eventora_desktop)
+                eventora_apply_warnings(integration_ui)
+                add_test(NAME integration_ui
+                    COMMAND ${XVFB_RUN} -a $<TARGET_FILE:Python3::Interpreter> -B
+                            ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/test_ui.py
+                            $<TARGET_FILE:integration_server_io> $<TARGET_FILE:integration_ui>)
+                set_tests_properties(integration_ui PROPERTIES TIMEOUT 60
+                    ENVIRONMENT "GTK_A11Y=none;GSK_RENDERER=cairo;GDK_BACKEND=x11;G_DEBUG=fatal-criticals")
+            else()
+                message(STATUS "Cần xvfb-run và xauth để kiểm thử giao diện")
+            endif()
+        endif()
         add_test(
             NAME schema_check
             COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/schema/check_schema.py
