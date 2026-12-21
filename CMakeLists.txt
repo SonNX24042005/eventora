@@ -144,6 +144,8 @@ if(EVENTORA_BUILD_TESTS)
     eventora_add_unit_test(unit_server_config tests/unit/test_server_config.c eventora_server_core)
     eventora_add_unit_test(unit_logger tests/unit/test_logger.c eventora_server_core Threads::Threads)
     eventora_add_unit_test(unit_client tests/unit/test_client.c eventora_client)
+    eventora_add_unit_test(unit_tcp tests/unit/test_tcp.c eventora_server_core eventora_client)
+    set_tests_properties(unit_tcp PROPERTIES TIMEOUT 10)
 
     add_test(NAME smoke_server_version COMMAND eventora_server --version)
     add_test(NAME smoke_cli_version COMMAND eventora_cli --version)
