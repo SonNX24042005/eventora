@@ -6,6 +6,7 @@
 
 #include <inttypes.h>
 #include <stdio.h>
+#include <string.h>
 
 typedef struct {
     eventora_job_t *job;
@@ -51,6 +52,52 @@ static inline bool database_error(call_t *c, int rc) {
 static inline bool still_owner(const eventora_job_t *job) {
     return eventora_session_owner(job->sessions, job->identity.user_id) == job->conn_id;
 }
+
+static inline bool invalid(call_t *c, const char *key) {
+    return reply(c, 400, "INVALID_FIELD") && eventora_frame_add_field(&c->reply, "field", key);
+}
+
+static inline bool read_text(const eventora_field_t *f, char *dest, size_t cap, size_t min, size_t max) {
+    const char *text;
+    size_t len, count;
+    eventora_text_trim(f->value, f->value_len, &text, &len);
+    if (len >= cap || !eventora_utf8_codepoint_count(text, len, &count) ||
+        count < min || count > max) {
+        return false;
+    }
+    memcpy(dest, text, len);
+    dest[len] = 0;
+    return true;
+}
+
+static inline bool read_unsigned(const char *text, int64_t *id) {
+    if (!*text) return false;
+    int64_t n = 0;
+    for (; *text; ++text) {
+        int digit = *text - '0';
+        if (digit < 0 || digit > 9 || n > (INT64_MAX - digit) / 10) return false;
+        n = n * 10 + digit;
+    }
+    *id = n;
+    return true;
+}
+
+static inline bool read_id(const char *text, int64_t *id) {
+    return read_unsigned(text, id) && *id > 0;
+}
+
+static inline int64_t page_offset(const call_t *c) {
+    if (c->page - 1 > INT64_MAX / c->page_size) return INT64_MAX;
+    return (c->page - 1) * c->page_size;
+}
+
+static inline bool list_header(call_t *c, int64_t total, int64_t count) {
+    return reply(c, 200, "OK") && number(&c->reply, "total", total) &&
+           number(&c->reply, "page", c->page) && number(&c->reply, "page_size", c->page_size) &&
+           number(&c->reply, "count", count);
+}
+
+bool eventora_dispatch_event(call_t *c);
 
 bool eventora_send_friend_request(call_t *c);
 bool eventora_respond_friend_request(call_t *c);
