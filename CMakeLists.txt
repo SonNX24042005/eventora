@@ -92,6 +92,7 @@ add_library(eventora_server_core STATIC
     src/server/service/accounts.c
     src/server/service/credentials.c
     src/server/service/friends.c
+    src/server/service/events.c
     src/server/storage/account_queries.c
     src/server/storage/database.c
     src/server/storage/friend_queries.c
