@@ -12,3 +12,4 @@ build/
 # Dữ liệu chạy thử và log cục bộ
 data/
 logs/
+chat
