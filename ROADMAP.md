@@ -76,7 +76,7 @@ flowchart TD
   - [x] `gd03-02` **[1 điểm]** Cài đặt chức năng **gửi lời mời kết bạn** (chặn tự kết bạn hoặc gửi trùng lời mời đang chờ).
   - [x] `gd03-03` **[1 điểm]** Cài đặt chức năng **chấp nhận/từ chối lời mời kết bạn**.
   - [x] `gd03-04` **[1 điểm]** Cài đặt chức năng **hủy kết bạn**.
-  - [ ] `gd03-05` **[1 điểm]** Cài đặt chức năng **hiển thị danh sách bạn bè** (kèm trạng thái online/offline theo bảng phiên).
+  - [x] `gd03-05` **[1 điểm]** Cài đặt chức năng **hiển thị danh sách bạn bè** (kèm trạng thái online/offline theo bảng phiên).
   - [ ] `gd03-06` Bổ sung đầy đủ unit test cho toàn bộ ca thành công và ca biên của phân hệ bạn bè (`coverage > 90%`).
 - **Kiểm tra kỷ luật tuần 3**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
 
