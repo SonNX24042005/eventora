@@ -67,9 +67,10 @@ target_link_libraries(eventora_protocol PUBLIC
 eventora_apply_warnings(eventora_protocol)
 eventora_enable_coverage(eventora_protocol)
 
-# 3. Tầng lõi server (net, storage, service, log sẽ bổ sung dần vào đây)
+# 3. Tầng lõi server
 add_library(eventora_server_core STATIC
     src/server/server_config.c
+    src/server/net/listener.c
     src/server/log/logger.c
 )
 target_include_directories(eventora_server_core PUBLIC

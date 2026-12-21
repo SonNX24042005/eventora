@@ -22,4 +22,11 @@ eventora_server_config_t eventora_server_config_default(void);
 /* Kiểm tra tính hợp lệ của cấu hình server trước khi khởi động */
 bool eventora_server_config_validate(const eventora_server_config_t *cfg);
 
+/* Mở socket lắng nghe IPv4 không chặn. Cổng 0 để hệ điều hành chọn cổng khi kiểm thử.
+ * Bên gọi đóng socket sau khi dùng. Trả về -1 và đặt errno nếu có lỗi. */
+int eventora_server_listen(const char *bind_addr, uint16_t port);
+
+/* Nhận một kết nối TCP không chặn. Bên gọi chịu trách nhiệm đóng socket mới. */
+int eventora_server_accept(int listen_fd);
+
 #endif /* EVENTORA_SERVER_SERVER_H */
