@@ -67,22 +67,38 @@ target_link_libraries(eventora_protocol PUBLIC
 eventora_apply_warnings(eventora_protocol)
 eventora_enable_coverage(eventora_protocol)
 
+# Nhúng cùng khối DDL mà tests/schema/check_schema.py kiểm chứng.
+set(schema_doc "${CMAKE_CURRENT_SOURCE_DIR}/docs/DATABASE_SCHEMA.md")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${schema_doc}")
+file(READ "${schema_doc}" schema_text)
+string(REGEX MATCH "-- schema: eventora,[^`]+" schema_sql "${schema_text}")
+if(NOT schema_sql MATCHES "PRAGMA user_version = 1;[\r\n]+COMMIT;[\r\n]+$")
+    message(FATAL_ERROR "Không tìm thấy lược đồ Eventora phiên bản 1")
+endif()
+# Dùng mảng byte vì DDL dài hơn giới hạn chuỗi 4095 byte của C11.
+string(HEX "${schema_sql}" schema_hex)
+string(REGEX REPLACE "(..)" "0x\\1," schema_bytes "${schema_hex}")
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/schema.inc" CONTENT "${schema_bytes}0\n")
+
 # 3. Tầng lõi server
 add_library(eventora_server_core STATIC
     src/server/server_config.c
     src/server/net/listener.c
+    src/server/storage/database.c
+    src/server/storage/users.c
     src/server/log/logger.c
 )
 target_include_directories(eventora_server_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
+    PRIVATE ${CMAKE_CURRENT_BINARY_DIR}
 )
 target_link_libraries(eventora_server_core
     PUBLIC
         eventora_protocol
         eventora_common
+        ${EVENTORA_SQLITE3_TARGET}
     PRIVATE
         Threads::Threads
-        ${EVENTORA_SQLITE3_TARGET}
         OpenSSL::Crypto
         OpenSSL::SSL
 )
@@ -147,7 +163,8 @@ if(EVENTORA_BUILD_TESTS)
     eventora_add_unit_test(unit_client tests/unit/test_client.c eventora_client)
     eventora_add_unit_test(unit_tcp tests/unit/test_tcp.c eventora_server_core eventora_client)
     eventora_add_unit_test(unit_ping tests/unit/test_ping.c eventora_server_core eventora_client Threads::Threads)
-    set_tests_properties(unit_tcp unit_ping PROPERTIES TIMEOUT 10)
+    eventora_add_unit_test(unit_storage tests/unit/test_storage.c eventora_server_core Threads::Threads)
+    set_tests_properties(unit_tcp unit_ping unit_storage PROPERTIES TIMEOUT 10)
 
     add_test(NAME smoke_server_version COMMAND eventora_server --version)
     add_test(NAME smoke_cli_version COMMAND eventora_cli --version)
