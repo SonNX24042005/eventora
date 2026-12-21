@@ -73,8 +73,8 @@ flowchart TD
 - **Mục tiêu điểm tính năng**: **+4 điểm** (lũy kế: **12/20**).
 - **Đầu việc cần hoàn thành**:
   - [x] `gd03-01` Xây dựng cơ chế server chủ động đẩy thông báo (`1xx` push notification) tới các client đang trực tuyến và lõi `C/C++ client` lắng nghe hai kênh đồng thời (`poll()`).
-  - [ ] `gd03-02` **[1 điểm]** Cài đặt chức năng **gửi lời mời kết bạn** (chặn tự kết bạn hoặc gửi trùng lời mời đang chờ).
-  - [ ] `gd03-03` **[1 điểm]** Cài đặt chức năng **chấp nhận/từ chối lời mời kết bạn**.
+  - [x] `gd03-02` **[1 điểm]** Cài đặt chức năng **gửi lời mời kết bạn** (chặn tự kết bạn hoặc gửi trùng lời mời đang chờ).
+  - [x] `gd03-03` **[1 điểm]** Cài đặt chức năng **chấp nhận/từ chối lời mời kết bạn**.
   - [ ] `gd03-04` **[1 điểm]** Cài đặt chức năng **hủy kết bạn**.
   - [ ] `gd03-05` **[1 điểm]** Cài đặt chức năng **hiển thị danh sách bạn bè** (kèm trạng thái online/offline theo bảng phiên).
   - [ ] `gd03-06` Bổ sung đầy đủ unit test cho toàn bộ ca thành công và ca biên của phân hệ bạn bè (`coverage > 90%`).
