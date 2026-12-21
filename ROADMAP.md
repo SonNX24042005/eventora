@@ -72,7 +72,7 @@ flowchart TD
 ### Giai đoạn 3 — tuần 3 (`24/11/2026` – `30/11/2026`): kết nối bạn bè & thông báo đẩy thời gian thực
 - **Mục tiêu điểm tính năng**: **+4 điểm** (lũy kế: **12/20**).
 - **Đầu việc cần hoàn thành**:
-  - [ ] `gd03-01` Xây dựng cơ chế server chủ động đẩy thông báo (`1xx` push notification) tới các client đang trực tuyến và lõi `C/C++ client` lắng nghe hai kênh đồng thời (`poll()`).
+  - [x] `gd03-01` Xây dựng cơ chế server chủ động đẩy thông báo (`1xx` push notification) tới các client đang trực tuyến và lõi `C/C++ client` lắng nghe hai kênh đồng thời (`poll()`).
   - [ ] `gd03-02` **[1 điểm]** Cài đặt chức năng **gửi lời mời kết bạn** (chặn tự kết bạn hoặc gửi trùng lời mời đang chờ).
   - [ ] `gd03-03` **[1 điểm]** Cài đặt chức năng **chấp nhận/từ chối lời mời kết bạn**.
   - [ ] `gd03-04` **[1 điểm]** Cài đặt chức năng **hủy kết bạn**.
