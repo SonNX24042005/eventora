@@ -39,16 +39,20 @@ flowchart TD
 ### Giai đoạn 1 — tuần 1 (`10/11/2026` – `16/11/2026`): khởi tạo, đặc tả hệ thống & nền tảng truyền dòng
 - **Mục tiêu điểm tính năng**: **2 / 20 điểm** (lũy kế: **2/20**).
 - **Đầu việc cần hoàn thành**:
-  - [x] Tạo kho lưu trữ GitHub công khai, cập nhật `README.md` và `PROJECT_PLAN.md`.
-  - [x] Gửi lời mời cộng tác cho thành viên `FATng`.
-  - [x] Xác nhận `FATng` tham gia repo và điền liên kết kho lưu trữ vào trang tính (sheet) của lớp.
-  - [x] **Bước thiết kế 1 (cả nhóm chốt chung)**: soạn đặc tả tính năng (`docs/FEATURE_SPEC.md`) cho toàn bộ 17 chức năng — làm rõ tác nhân, đầu vào, quy tắc kiểm tra nghiệp vụ, kết quả mong muốn và các trường hợp lỗi.
-  - [x] **Bước thiết kế 2 (`SonNX24042005` viết chính, `FATng` duyệt chéo)**: vẽ sơ đồ quan hệ thực thể (`ERD`) dựa trên đặc tả tính năng và chi tiết hóa thành lược đồ cơ sở dữ liệu (`docs/DATABASE_SCHEMA.md`).
-  - [x] **Bước thiết kế 3 (`FATng` viết chính, `SonNX24042005` duyệt chéo)**: soạn đặc tả giao thức tầng ứng dụng (`docs/PROTOCOL_SPEC.md`) khớp với các trường dữ liệu, luồng thông báo đẩy và mã lỗi ở bước 1–2.
-  - [x] Dựng cấu trúc thư mục tách lớp (`include/`, `src/`, `tests/`), cấu hình `CMakeLists.txt` (bật cờ `--coverage`) và `GitHub Actions` tự động đo độ bao phủ.
-  - [ ] **[1 điểm]** Cài đặt bộ **xử lý truyền dòng** (`per-client buffer`, đóng khung bản tin, chống dính gói/phân mảnh gói, hàm `send_all`) kèm bộ unit test cắt mảnh dữ liệu.
-  - [ ] **[1 điểm]** Cài đặt module **ghi log hoạt động** an toàn đa luồng (`pthread_mutex_t`, ghi thời gian, `IP:Port`, tài khoản, lệnh và mã kết quả).
-  - [ ] Chạy thông luồng mẫu `PING` → `200 PONG` giữa client và server.
+  - [x] `gd01-01` Tạo kho lưu trữ GitHub công khai, cập nhật `README.md` và `PROJECT_PLAN.md`.
+  - [x] `gd01-02` Gửi lời mời cộng tác cho thành viên `FATng`.
+  - [x] `gd01-03` Xác nhận `FATng` tham gia repo và điền liên kết kho lưu trữ vào trang tính (sheet) của lớp.
+  - [x] `gd01-04` **Bước thiết kế 1 (cả nhóm chốt chung)**: soạn đặc tả tính năng (`docs/FEATURE_SPEC.md`) cho toàn bộ 17 chức năng — làm rõ tác nhân, đầu vào, quy tắc kiểm tra nghiệp vụ, kết quả mong muốn và các trường hợp lỗi.
+  - [x] `gd01-05` **Bước thiết kế 2 (`SonNX24042005` viết chính, `FATng` duyệt chéo)**: vẽ sơ đồ quan hệ thực thể (`ERD`) dựa trên đặc tả tính năng và chi tiết hóa thành lược đồ cơ sở dữ liệu (`docs/DATABASE_SCHEMA.md`).
+  - [x] `gd01-06` **Bước thiết kế 3 (`FATng` viết chính, `SonNX24042005` duyệt chéo)**: soạn đặc tả giao thức tầng ứng dụng (`docs/PROTOCOL_SPEC.md`) khớp với các trường dữ liệu, luồng thông báo đẩy và mã lỗi ở bước 1–2.
+  - [x] `gd01-07` Dựng cấu trúc thư mục tách lớp (`include/`, `src/`, `tests/`), cấu hình `CMakeLists.txt` (bật cờ `--coverage`) và `GitHub Actions` tự động đo độ bao phủ.
+  - [x] `gd01-08` **[1 điểm]** Cài đặt bộ **xử lý truyền dòng** (`per-client buffer`, đóng khung bản tin, chống dính gói/phân mảnh gói, hàm `send_all`) kèm bộ unit test cắt mảnh dữ liệu.
+  - [x] `gd01-09` **[1 điểm]** Cài đặt module **ghi log hoạt động** an toàn đa luồng (`pthread_mutex_t`, ghi thời gian, `IP:Port`, tài khoản, lệnh và mã kết quả).
+  - [x] `gd01-10` Khởi tạo **TCP server** trong `eventora_server` bằng `socket()`, `bind()` và `listen()`, sau đó dùng `accept()` để nhận kết nối từ client.
+  - [x] `gd01-11` Khởi tạo **TCP client** trong `eventora_cli` bằng `socket()` và `connect()` để kết nối đến server tại địa chỉ mặc định `127.0.0.1:8888`.
+  - [ ] `gd01-12` Tích hợp **bộ xử lý truyền dòng** vào cả hai phía. Dùng bộ đệm riêng cho từng kết nối, tách các dòng đã nhận đủ, giữ phần còn dở và gửi đủ từng bản tin.
+  - [ ] `gd01-13` Cài đặt **lệnh `PING`** theo mục 4.2.1 của `docs/PROTOCOL_SPEC.md`. Client gửi `PING`, server trả `200|PONG` ngay cả khi client chưa đăng nhập.
+  - [ ] `gd01-14` **Kiểm thử tích hợp** bằng cách chạy `eventora_server` và `eventora_cli` qua TCP, nhập `PING` trên client và xác nhận client nhận đúng phản hồi `200|PONG` từ server.
 - **Kiểm tra kỷ luật tuần 1**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
 
 ---
@@ -56,11 +60,11 @@ flowchart TD
 ### Giai đoạn 2 — tuần 2 (`17/11/2026` – `23/11/2026`): vào/ra socket server, tài khoản & quản lý phiên
 - **Mục tiêu điểm tính năng**: **+6 điểm** (lũy kế: **8/20**).
 - **Đầu việc cần hoàn thành**:
-  - [ ] **[2 điểm - trọng tâm]** Cài đặt **cơ chế vào/ra socket trên server** sử dụng socket bất đồng bộ (`O_NONBLOCK`) kết hợp `poll()`/`epoll` và nhóm luồng xử lý (`thread pool`), bật `SO_REUSEADDR` và chặn `SIGPIPE`.
-  - [ ] Cài đặt tầng lưu trữ bền vững (SQLite) theo `docs/DATABASE_SCHEMA.md` cho bảng người dùng (phiên đăng nhập chỉ giữ trong RAM).
-  - [ ] **[2 điểm - trọng tâm]** Cài đặt chức năng **đăng ký và quản lý tài khoản** (kiểm tra định dạng, chống trùng tên, băm mật khẩu kèm `salt`, xem/cập nhật thông tin tài khoản).
-  - [ ] **[2 điểm - trọng tâm]** Cài đặt chức năng **đăng nhập và quản lý phiên** theo máy trạng thái hữu hạn (FSM), chặn lệnh trái phép khi chưa xác thực, xử lý đăng xuất và tự động thu hồi phiên khi ngắt kết nối.
-  - [ ] Viết unit test và kiểm thử tích hợp cho phân hệ xác thực, duy trì `coverage > 90%`.
+  - [ ] `gd02-01` **[2 điểm - trọng tâm]** Cài đặt **cơ chế vào/ra socket trên server** sử dụng socket bất đồng bộ (`O_NONBLOCK`) kết hợp `poll()`/`epoll` và nhóm luồng xử lý (`thread pool`), bật `SO_REUSEADDR` và chặn `SIGPIPE`.
+  - [ ] `gd02-02` Cài đặt tầng lưu trữ bền vững (SQLite) theo `docs/DATABASE_SCHEMA.md` cho bảng người dùng (phiên đăng nhập chỉ giữ trong RAM).
+  - [ ] `gd02-03` **[2 điểm - trọng tâm]** Cài đặt chức năng **đăng ký và quản lý tài khoản** (kiểm tra định dạng, chống trùng tên, băm mật khẩu kèm `salt`, xem/cập nhật thông tin tài khoản).
+  - [ ] `gd02-04` **[2 điểm - trọng tâm]** Cài đặt chức năng **đăng nhập và quản lý phiên** theo máy trạng thái hữu hạn (FSM), chặn lệnh trái phép khi chưa xác thực, xử lý đăng xuất và tự động thu hồi phiên khi ngắt kết nối.
+  - [ ] `gd02-05` Viết unit test và kiểm thử tích hợp cho phân hệ xác thực, duy trì `coverage > 90%`.
 - **Kiểm tra kỷ luật tuần 2**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
 
 ---
@@ -68,12 +72,12 @@ flowchart TD
 ### Giai đoạn 3 — tuần 3 (`24/11/2026` – `30/11/2026`): kết nối bạn bè & thông báo đẩy thời gian thực
 - **Mục tiêu điểm tính năng**: **+4 điểm** (lũy kế: **12/20**).
 - **Đầu việc cần hoàn thành**:
-  - [ ] Xây dựng cơ chế server chủ động đẩy thông báo (`1xx` push notification) tới các client đang trực tuyến và lõi `C/C++ client` lắng nghe hai kênh đồng thời (`poll()`).
-  - [ ] **[1 điểm]** Cài đặt chức năng **gửi lời mời kết bạn** (chặn tự kết bạn hoặc gửi trùng lời mời đang chờ).
-  - [ ] **[1 điểm]** Cài đặt chức năng **chấp nhận/từ chối lời mời kết bạn**.
-  - [ ] **[1 điểm]** Cài đặt chức năng **hủy kết bạn**.
-  - [ ] **[1 điểm]** Cài đặt chức năng **hiển thị danh sách bạn bè** (kèm trạng thái online/offline theo bảng phiên).
-  - [ ] Bổ sung đầy đủ unit test cho toàn bộ ca thành công và ca biên của phân hệ bạn bè (`coverage > 90%`).
+  - [ ] `gd03-01` Xây dựng cơ chế server chủ động đẩy thông báo (`1xx` push notification) tới các client đang trực tuyến và lõi `C/C++ client` lắng nghe hai kênh đồng thời (`poll()`).
+  - [ ] `gd03-02` **[1 điểm]** Cài đặt chức năng **gửi lời mời kết bạn** (chặn tự kết bạn hoặc gửi trùng lời mời đang chờ).
+  - [ ] `gd03-03` **[1 điểm]** Cài đặt chức năng **chấp nhận/từ chối lời mời kết bạn**.
+  - [ ] `gd03-04` **[1 điểm]** Cài đặt chức năng **hủy kết bạn**.
+  - [ ] `gd03-05` **[1 điểm]** Cài đặt chức năng **hiển thị danh sách bạn bè** (kèm trạng thái online/offline theo bảng phiên).
+  - [ ] `gd03-06` Bổ sung đầy đủ unit test cho toàn bộ ca thành công và ca biên của phân hệ bạn bè (`coverage > 90%`).
 - **Kiểm tra kỷ luật tuần 3**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
 
 ---
@@ -81,12 +85,12 @@ flowchart TD
 ### Giai đoạn 4 — tuần 4 (`01/12/2026` – `07/12/2026`): quản lý sự kiện & dựng khung giao diện người dùng
 - **Mục tiêu điểm tính năng**: **+4 điểm** (lũy kế: **16/20**).
 - **Đầu việc cần hoàn thành**:
-  - [ ] **[1 điểm]** Cài đặt chức năng **tạo mới sự kiện** (thời điểm, địa điểm, phân loại `private` / `public`, mô tả chi tiết).
-  - [ ] **[1 điểm]** Cài đặt chức năng **lấy danh sách sự kiện** (phân quyền hiển thị đúng giữa sự kiện `public` và sự kiện `private`).
-  - [ ] **[1 điểm]** Cài đặt chức năng **sửa thông tin sự kiện** (chỉ cho phép người tạo sự kiện chỉnh sửa, trả lỗi `403` nếu không đủ quyền).
-  - [ ] **[1 điểm]** Cài đặt chức năng **xóa thông tin sự kiện** (kiểm tra quyền sở hữu và dọn dữ liệu lời mời/yêu cầu liên quan).
-  - [ ] Khởi dựng giao diện người dùng (UI) ghép nối với lõi mạng `C/C++ client` cho màn hình đăng nhập, bạn bè và danh sách sự kiện.
-  - [ ] Viết unit test cho toàn bộ nghiệp vụ sự kiện, giữ vững `coverage > 90%`.
+  - [ ] `gd04-01` **[1 điểm]** Cài đặt chức năng **tạo mới sự kiện** (thời điểm, địa điểm, phân loại `private` / `public`, mô tả chi tiết).
+  - [ ] `gd04-02` **[1 điểm]** Cài đặt chức năng **lấy danh sách sự kiện** (phân quyền hiển thị đúng giữa sự kiện `public` và sự kiện `private`).
+  - [ ] `gd04-03` **[1 điểm]** Cài đặt chức năng **sửa thông tin sự kiện** (chỉ cho phép người tạo sự kiện chỉnh sửa, trả lỗi `403` nếu không đủ quyền).
+  - [ ] `gd04-04` **[1 điểm]** Cài đặt chức năng **xóa thông tin sự kiện** (kiểm tra quyền sở hữu và dọn dữ liệu lời mời/yêu cầu liên quan).
+  - [ ] `gd04-05` Khởi dựng giao diện người dùng (UI) ghép nối với lõi mạng `C/C++ client` cho màn hình đăng nhập, bạn bè và danh sách sự kiện.
+  - [ ] `gd04-06` Viết unit test cho toàn bộ nghiệp vụ sự kiện, giữ vững `coverage > 90%`.
 - **Kiểm tra kỷ luật tuần 4**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
 
 ---
@@ -94,13 +98,13 @@ flowchart TD
 ### Giai đoạn 5 — tuần 5 (`08/12/2026` – `14/12/2026`): tham gia sự kiện, hoàn thiện UI & nâng cấp bảo mật
 - **Mục tiêu điểm tính năng**: **+4 điểm** (lũy kế: **20/20 — hoàn tất 100% tính năng**).
 - **Đầu việc cần hoàn thành**:
-  - [ ] **[1 điểm]** Cài đặt chức năng **gửi lời mời tham gia sự kiện** tới bạn bè (kèm thông báo đẩy thời gian thực).
-  - [ ] **[1 điểm]** Cài đặt chức năng **chấp nhận lời mời tham gia** sự kiện từ bạn bè.
-  - [ ] **[1 điểm]** Cài đặt chức năng **yêu cầu tham gia sự kiện** đối với các sự kiện công khai (`public`).
-  - [ ] **[1 điểm]** Cài đặt chức năng **chấp nhận yêu cầu tham gia sự kiện** dành cho người tổ chức.
-  - [ ] Hoàn thiện toàn bộ các màn hình trên giao diện người dùng (UI) và luồng thông báo trực quan.
-  - [ ] *(Điểm cộng nâng cao)* Tích hợp tùy chọn mã hóa kênh truyền TLS bằng thư viện `OpenSSL`.
-  - [ ] Hoàn tất bộ unit test cho phân hệ tham gia sự kiện (`coverage > 90%`).
+  - [ ] `gd05-01` **[1 điểm]** Cài đặt chức năng **gửi lời mời tham gia sự kiện** tới bạn bè (kèm thông báo đẩy thời gian thực).
+  - [ ] `gd05-02` **[1 điểm]** Cài đặt chức năng **chấp nhận lời mời tham gia** sự kiện từ bạn bè.
+  - [ ] `gd05-03` **[1 điểm]** Cài đặt chức năng **yêu cầu tham gia sự kiện** đối với các sự kiện công khai (`public`).
+  - [ ] `gd05-04` **[1 điểm]** Cài đặt chức năng **chấp nhận yêu cầu tham gia sự kiện** dành cho người tổ chức.
+  - [ ] `gd05-05` Hoàn thiện toàn bộ các màn hình trên giao diện người dùng (UI) và luồng thông báo trực quan.
+  - [ ] `gd05-06` *(Điểm cộng nâng cao)* Tích hợp tùy chọn mã hóa kênh truyền TLS bằng thư viện `OpenSSL`.
+  - [ ] `gd05-07` Hoàn tất bộ unit test cho phân hệ tham gia sự kiện (`coverage > 90%`).
 - **Kiểm tra kỷ luật tuần 5**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
 
 ---
@@ -108,11 +112,11 @@ flowchart TD
 ### Giai đoạn 6 — tuần 6 (`15/12/2026` – `21/12/2026`): kiểm thử chịu tải, tối ưu chất lượng & viết báo cáo
 - **Mục tiêu**: đáp ứng trọn vẹn các điều kiện kỹ thuật bắt buộc trước mốc dự kiến đầu tiên (`22/12/2026`).
 - **Đầu việc cần hoàn thành**:
-  - [ ] Xây dựng công cụ **kiểm thử khả năng chịu tải (`load_tester`)** giả lập đồng thời hàng trăm đến hàng nghìn kết nối, đo thông lượng (`requests/sec`) và độ trễ (`p50`, `p95`, `p99`).
-  - [ ] Kiểm tra rò rỉ bộ nhớ và rò rỉ file descriptor bằng `Valgrind`, xử lý triệt để các cảnh báo biên dịch.
-  - [ ] Xuất báo cáo HTML độ bao phủ bằng `LCOV`, xác nhận tổng độ bao phủ **unit test > 90%**.
-  - [ ] Chụp kết quả kiểm thử giao thức bằng `Netcat` (`nc`), bắt gói `Wireshark`, biểu đồ chịu tải và bảng `coverage`.
-  - [ ] Hoàn thiện **tệp báo cáo chi tiết** và **slide thuyết trình**.
+  - [ ] `gd06-01` Xây dựng công cụ **kiểm thử khả năng chịu tải (`load_tester`)** giả lập đồng thời hàng trăm đến hàng nghìn kết nối, đo thông lượng (`requests/sec`) và độ trễ (`p50`, `p95`, `p99`).
+  - [ ] `gd06-02` Kiểm tra rò rỉ bộ nhớ và rò rỉ file descriptor bằng `Valgrind`, xử lý triệt để các cảnh báo biên dịch.
+  - [ ] `gd06-03` Xuất báo cáo HTML độ bao phủ bằng `LCOV`, xác nhận tổng độ bao phủ **unit test > 90%**.
+  - [ ] `gd06-04` Chụp kết quả kiểm thử giao thức bằng `Netcat` (`nc`), bắt gói `Wireshark`, biểu đồ chịu tải và bảng `coverage`.
+  - [ ] `gd06-05` Hoàn thiện **tệp báo cáo chi tiết** và **slide thuyết trình**.
 - **Kiểm tra kỷ luật tuần 6**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
 
 ---
@@ -120,9 +124,9 @@ flowchart TD
 ### Giai đoạn 7 — tuần 7 (`22/12/2026` – `29/12/2026`): dự phòng, diễn tập & bảo vệ đồ án
 - **Mục tiêu**: sẵn sàng bảo vệ và nộp sản phẩm cho cả hai mốc dự kiến `22/12/2026` và `29/12/2026`.
 - **Đầu việc cần hoàn thành**:
-  - [ ] Đóng băng tính năng, rà soát lại toàn bộ hướng dẫn biên dịch và chạy thử từ đầu trên máy sạch theo `README.md`.
-  - [ ] Diễn tập kịch bản demo trực tiếp nhiều client tương tác thời gian thực và chạy thử bài test chịu tải.
-  - [ ] Đóng gói và nộp đầy đủ 3 hạng mục: **file báo cáo**, **slide thuyết trình** và **mã nguồn**.
+  - [ ] `gd07-01` Đóng băng tính năng, rà soát lại toàn bộ hướng dẫn biên dịch và chạy thử từ đầu trên máy sạch theo `README.md`.
+  - [ ] `gd07-02` Diễn tập kịch bản demo trực tiếp nhiều client tương tác thời gian thực và chạy thử bài test chịu tải.
+  - [ ] `gd07-03` Đóng gói và nộp đầy đủ 3 hạng mục: **file báo cáo**, **slide thuyết trình** và **mã nguồn**.
 
 ---
 
