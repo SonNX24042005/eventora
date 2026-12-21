@@ -1,0 +1,40 @@
+#ifndef EVENTORA_UI_STYLE_H
+#define EVENTORA_UI_STYLE_H
+
+static const char styles[] =
+    ".eventora { background:#f5f7f9; color:#182941; font-family:Sans; font-size:15px; }"
+    ".rail { background:#142b40; color:#ffffff; padding:32px 20px; }"
+    ".brand { font-size:26px; font-weight:800; letter-spacing:-1px; }"
+    ".accent { color:#7aead1; } .rail .muted { color:#aec3d1; }"
+    ".hero { font-size:33px; font-weight:800; letter-spacing:-1px; }"
+    ".form { padding:26px 36px; }"
+    ".workspace { padding:28px 34px; }"
+    ".heading { font-size:28px; font-weight:800; letter-spacing:-0.5px; }"
+    ".strong { font-size:16px; font-weight:700; }"
+    ".caption { font-size:13px; font-weight:600; }"
+    ".muted { color:#52667a; font-size:14px; }"
+    ".eventora button, .eventora entry, .eventora passwordentry, .eventora spinbutton,"
+    ".eventora dropdown > button, .description { border:1px solid #d8e1e8; border-radius:10px;"
+    " background:#ffffff; color:#182941; padding:8px 14px; box-shadow:none; text-shadow:none; }"
+    ".eventora entry:focus-within, .eventora passwordentry:focus-within { outline:2px solid #159581; }"
+    ".eventora button:hover { background:#ebf7f5; border-color:#83bcb4; }"
+    ".eventora .primary { background:#087966; color:white; border-color:#087966; font-weight:700; }"
+    ".eventora .primary:hover { background:#006253; }"
+    ".eventora .link { color:#087966; background:transparent; border-color:transparent; font-weight:600; }"
+    ".eventora .danger { color:#ac352b; border-color:#eec7c1; }"
+    ".eventora .danger:hover { background:#ffebe6; }"
+    ".eventora .nav { color:#d1dfe8; background:transparent; border-color:transparent; padding:13px; }"
+    ".eventora .nav:hover { background:#233d53; }"
+    ".eventora .nav.active { background:#244b54; color:#91f6df; font-weight:700; }"
+    ".eventora button:disabled { opacity:0.5; }"
+    ".eventora .card { background:white; border-radius:14px; padding:15px 18px; border:1px solid #e1e8ed; }"
+    ".eventora button.card:hover { border-color:#3b9c8e; background:#fcfffe; }"
+    ".tile { color:#086856; background:#dcf4ee; padding:9px; border-radius:10px; }"
+    ".day { font-size:21px; font-weight:800; } .month { font-size:12px; font-weight:600; }"
+    ".avatar { background:#e5eefb; color:#335981; font-size:18px; font-weight:700; border-radius:26px; }"
+    ".badge { color:#13705f; background:#def5ee; border-radius:14px; padding:5px 11px; font-size:13px; }"
+    ".quiet { color:#6a526a; background:#f5ebf5; }"
+    ".notice { color:#086856; font-size:14px; } .notice.error { color:#b33327; }"
+    ".eventora textview text { background:white; color:#182941; }";
+
+#endif
