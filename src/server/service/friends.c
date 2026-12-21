@@ -149,17 +149,6 @@ bool eventora_unfriend(call_t *c) {
     return change_friendship(c, REMOVE);
 }
 
-static int64_t page_offset(const call_t *c) {
-    if (c->page - 1 > INT64_MAX / c->page_size) return INT64_MAX;
-    return (c->page - 1) * c->page_size;
-}
-
-static bool list_header(call_t *c, int64_t total, int64_t count) {
-    return reply(c, 200, "OK") && number(&c->reply, "total", total) &&
-           number(&c->reply, "page", c->page) && number(&c->reply, "page_size", c->page_size) &&
-           number(&c->reply, "count", count);
-}
-
 static bool add_item(call_t *c, const eventora_contact_t *person, bool online,
                      const eventora_pending_t *request) {
     eventora_frame_t item;
