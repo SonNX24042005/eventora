@@ -122,6 +122,7 @@ EV_TEST(test_refuse_incompatible_schema_and_rollback_partial_ddl) {
     EV_ASSERT_EQ_INT(scalar(db, "SELECT x FROM events"), 9);
     EV_ASSERT_EQ_INT(sqlite3_close(db), SQLITE_OK);
     EV_ASSERT_EQ_INT(unlink(path), 0);
+    EV_ASSERT_TRUE(eventora_pool_create(1, 1, path, eventora_handle_request) == NULL);
     EV_ASSERT_TRUE(access(path, F_OK) != 0);
 }
 
