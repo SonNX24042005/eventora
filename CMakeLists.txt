@@ -91,6 +91,7 @@ add_library(eventora_server_core STATIC
     src/server/net/sessions.c
     src/server/service/accounts.c
     src/server/service/credentials.c
+    src/server/service/friends.c
     src/server/storage/account_queries.c
     src/server/storage/database.c
     src/server/storage/friend_queries.c
@@ -176,6 +177,10 @@ if(EVENTORA_BUILD_TESTS)
     eventora_add_unit_test(unit_storage tests/unit/test_storage.c eventora_server_core Threads::Threads)
     eventora_add_unit_test(unit_auth tests/unit/test_auth.c eventora_server_core)
     eventora_add_unit_test(unit_push tests/unit/test_push.c eventora_server_core eventora_client)
+    foreach(suite IN ITEMS send respond)
+        eventora_add_unit_test(unit_friends_${suite} tests/unit/test_friends_${suite}.c eventora_server_core)
+        set_tests_properties(unit_friends_${suite} PROPERTIES TIMEOUT 10)
+    endforeach()
     eventora_add_unit_test(integration_server_io tests/integration/test_server_io.c eventora_server_core eventora_client)
     set_tests_properties(unit_tcp unit_ping unit_pool unit_storage unit_auth unit_push integration_server_io PROPERTIES TIMEOUT 10)
 
