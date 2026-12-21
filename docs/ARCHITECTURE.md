@@ -15,6 +15,18 @@ Tài liệu này tóm lược bức tranh tổng thể kiến trúc của hệ t
 
 ## 1. Kiến trúc tổng thể và mô hình đa luồng (client – server)
 
+> **Triển khai ở `gd02-01`.** Sơ đồ bên dưới mô tả kiến trúc đích. Phiên bản hiện tại dùng `poll()` trong `src/server/net/loop.c`. Chỉ luồng mạng sở hữu socket, hàng đợi từng kết nối và bộ đệm gửi nhận. Mỗi lần, luồng mạng giao một bản sao lệnh của mỗi kết nối cho nhóm luồng trong `src/server/net/pool.c`. Khi nhận kết quả qua hàng đợi và tín hiệu `eventfd`, luồng mạng kiểm tra `conn_id` để loại kết quả của kết nối đã đóng.
+
+> **Lưu trữ ở `gd02-02`.** Khi biên dịch, CMake nhúng khối SQL ở mục 8 của [lược đồ cơ sở dữ liệu](./DATABASE_SCHEMA.md). Khi khởi động, `src/server/storage/database.c` kiểm tra phiên bản và khởi tạo `data/eventora.db` theo thư mục chạy server. Mỗi luồng xử lý có một kết nối SQLite riêng. Các hàm trong `src/server/storage/users.c` tạo, tra cứu và cập nhật bản ghi người dùng.
+
+> **Tài khoản và phiên ở `gd02-03` và `gd02-04`.** `src/server/service/accounts.c` kiểm tra trạng thái phiên, tham số và quyền xem hồ sơ. `src/server/service/credentials.c` tạo và kiểm tra mật khẩu bằng PBKDF2-HMAC-SHA256. Trong `src/server/net/sessions.c`, mỗi `user_id` đang trực tuyến gắn với một `conn_id` trong RAM. Chỉ luồng mạng đổi chủ phiên. Mỗi lệnh nhận thông tin phiên khi được giao cho worker, nên `GET_PROFILE` gửi liền sau `LOGIN` thấy kết quả của lệnh đăng nhập. Phiên cũ bị thay thế nhận `199`. Bạn bè nhận `103` khi người dùng thực sự chuyển trạng thái trực tuyến hoặc ngoại tuyến.
+
+> **Quan hệ bạn bè từ `gd03-02` đến `gd03-05`.** `src/server/service/friends.c` xử lý các lệnh kết bạn. `src/server/storage/friend_queries.c` đọc và ghi SQLite. Hai lời mời ngược chiều dùng chung một `request_id` và chuyển quan hệ sang `ACCEPTED`. Khi hủy kết bạn, server xóa quan hệ và các lời mời sự kiện `INVITED` giữa hai người trong cùng một giao dịch. Thông báo `101`, `102`, `104` và `114` chỉ được tạo sau khi giao dịch tương ứng thành công.
+
+`GET_FRIENDS` lấy danh sách tài khoản đang trực tuyến một lần cho mỗi yêu cầu, xếp bạn trực tuyến lên trước và phân trang sau khi lọc. `GET_FRIEND_REQUESTS` trả lời mời đang chờ theo chiều `INCOMING` hoặc `OUTGOING`, mới nhất trước. Chạy `ctest --test-dir build -R integration_friends --output-on-failure` để kiểm tra cả năm lệnh qua TCP. Bài kiểm thử tạo dữ liệu sự kiện trực tiếp trong SQLite tạm để kiểm tra việc thu hồi lời mời khi hủy kết bạn.
+
+Để kiểm tra riêng các lệnh tài khoản qua TCP, chạy `ctest --test-dir build -R integration_accounts --output-on-failure` sau khi biên dịch. Bài kiểm thử dùng cổng cục bộ do hệ điều hành chọn và tệp SQLite tạm. Phiên bản hiện tại dùng TCP thuần, vì vậy hãy dùng mật khẩu mẫu trong môi trường thử nghiệm.
+
 ```mermaid
 flowchart LR
     subgraph Clients["Phía client"]
@@ -87,44 +99,33 @@ flowchart LR
 
 ## 2. Luồng xử lý một yêu cầu kèm thông báo đẩy `1xx`
 
-Ví dụ minh họa bằng lệnh `SEND_FRIEND_REQUEST` (cùng mẫu xử lý cho các lệnh tạo/cập nhật/xóa sự kiện, mời bạn và duyệt tham gia):
+Ở `gd03-01`, giả sử An và Bình là bạn và cùng trực tuyến. An gửi `LOGOUT` trong lúc Bình mới gõ `PI`. Bình nhận ngay `103` và có thể gõ tiếp `NG` để hoàn tất lệnh `PING`.
 
 ```mermaid
 sequenceDiagram
-    participant A as "Client A (người gửi)"
-    participant Net as "network thread (epoll)"
-    participant Q as "ready_queue"
-    participant W as "worker thread"
-    participant DB as "SQLite (WAL)"
-    participant Map as "session_map (rwlock)"
-    participant Log as "logger thread"
-    participant B as "Client B (đang online)"
+    participant A as Client của An
+    participant Net as Luồng mạng
+    participant W as Luồng xử lý
+    participant DB as SQLite
+    participant B as Client của Bình
 
-    A->>Net: TCP bytes (SEND_FRIEND_REQUEST)
-    Net->>Net: recv() -> rx_buf -> tách khung -> đẩy vào inbox A
-    Note over Net: Nếu inbox đầy (32 khung), tạm gỡ EPOLLIN để backpressure
-    Net->>Q: Đưa phiên A vào ready_queue (đặt cờ scheduled)
-    Q->>W: Worker lấy phiên A và lấy 1 khung đầu inbox
-
-    W->>W: Kiểm tra cú pháp, trạng thái phiên, miền giá trị (bước 1-4)
-    W->>DB: BEGIN IMMEDIATE -> kiểm tra tồn tại/nghiệp vụ -> INSERT -> COMMIT
-    DB-->>W: Commit thành công (request_id)
-
-    W->>Net: Khóa tx_buf A -> ghi 201 CREATED -> mở khóa
-    W->>Map: Khóa đọc -> tra phiên B theo user_id -> tăng refcount B
-    Map-->>W: Con trỏ client_session_t của B (nếu online)
-    W->>Net: Khóa tx_buf B -> ghi 101 PUSH_FRIEND_REQ -> giảm refcount B
-    W->>Net: Ghi eventfd đánh thức epoll_wait()
-    W->>Log: Đẩy bản ghi log INFO vào log_queue
-    W->>Q: Nếu inbox A còn khung -> đưa A về cuối queue; ngược lại xóa scheduled
-
-    Net->>A: Bật EPOLLOUT -> send() xả tx_buf A (201 CREATED) -> gỡ EPOLLOUT
-    Net->>B: Bật EPOLLOUT -> send() xả tx_buf B (101 PUSH_FRIEND_REQ) -> gỡ EPOLLOUT
+    A->>Net: LOGOUT
+    Net->>W: Giao lệnh kèm mã kết nối của An
+    W->>DB: Đọc danh sách bạn và ghi last_seen trong giao dịch
+    DB-->>W: COMMIT thành công
+    W->>Net: Trả kết quả kèm thông báo 103 qua hàng đợi và báo eventfd
+    Net->>Net: Kiểm tra kết nối của An rồi gỡ phiên
+    Net->>Net: Xếp thông báo vào bộ đệm của các bạn đang trực tuyến
+    Net-->>A: 200 OK
+    Net-->>B: 103 PUSH_FRIEND_STATUS của An, trạng thái OFFLINE
+    B->>Net: PING
+    Net-->>B: 200 PONG
 ```
 
-**Ghi chú chốt ý:**
-- Thông báo đẩy `1xx` chỉ được ghi vào `tx_buf` của người nhận sau khi giao dịch SQLite `COMMIT` thành công. Với phản hồi danh sách nhiều dòng (`200|OK` + `N` dòng `ITEM`), worker giữ khóa `tx_buf` trọn khối để `1xx` không chen vào giữa.
-- Nếu người nhận đang offline (không có trong `session_map`), server không lưu thông báo; người nhận lấy lại dữ liệu qua lệnh truy vấn bù tương ứng khi đăng nhập lại.
+- Trong `src/server/net/push.c`, `eventora_job_push()` sao chép danh sách người nhận và mã hóa mỗi thông báo một lần. Sau khi giao dịch thành công, luồng mạng kiểm tra phiên hiện tại của từng người nhận. Server bỏ qua người thực hiện, phiên cũ và người ngoại tuyến. Server không lưu thông báo để phát lại.
+- Chỉ luồng mạng ghi vào bộ đệm gửi. `eventora_peer_complete()` thêm nguyên khối phản hồi, gồm cả các dòng `ITEM`. Thông báo không thể chen vào giữa khối. Riêng `199` được gửi trực tiếp đến kết nối sắp đóng, kể cả khi tài khoản đã chuyển sang kết nối khác.
+- Trong `src/client/session.c`, `poll()` theo dõi cả bàn phím và socket. CLI hiển thị ngay thông báo. Ứng dụng C hoặc C++ có thể dùng `eventora_client_run_with_push()` để nhận riêng các khung `1xx` qua callback. Hàng đợi lệnh đang chờ chỉ thay đổi khi nhận phản hồi của lệnh.
+- Chạy `ctest --test-dir build -R 'unit_auth|unit_push|unit_ping|integration_accounts' --output-on-failure` để kiểm tra xác thực và thông báo. Các ca tích hợp tạo sẵn quan hệ bạn bè trong SQLite tạm để kiểm tra `103` và thay phiên để kiểm tra `199`. Các mã của nghiệp vụ chưa triển khai dùng bản tin mẫu từ [đặc tả giao thức](./PROTOCOL_SPEC.md).
 
 ---
 
@@ -143,12 +144,13 @@ flowchart TD
     subgraph CoreLibs["Thư viện tĩnh nội bộ"]
         subgraph ServerCore["eventora_server_core (src/server/)"]
             SrvCfg["server_config.c (đã có)"]
-            SrvNet["net/ - epoll, session, thread pool (chưa code)"]
-            SrvSvc["service/ - 23 lệnh nghiệp vụ (chưa code)"]
-            SrvStore["storage/ - SQLite DAO, DDL, Q1-Q13 (chưa code)"]
-            SrvLog["log/ - async logger (chưa code)"]
+            SrvNet["net/ - poll, kết nối TCP, nhóm luồng"]
+            SrvSvc["service/ - tài khoản, hồ sơ, phiên và bạn bè"]
+            SrvStore["storage/ - SQLite, người dùng, quan hệ và số liệu đăng nhập"]
+            SrvLog["log/ - ghi log bất đồng bộ"]
 
             SrvCfg --> SrvNet
+            SrvNet -->|Khởi tạo kết nối SQLite| SrvStore
             SrvNet --> SrvSvc
             SrvSvc --> SrvStore
             SrvNet -.-> SrvLog
@@ -170,7 +172,7 @@ flowchart TD
     subgraph Tests["Kiểm thử (CTest + CI)"]
         UnitTests["tests/unit/ (coverage > 90%)"]
         SchemaTest["tests/schema/check_schema.py"]
-        LoadTest["tests/integration/ và tests/load/ (chưa code)"]
+        LoadTest["tests/integration/ và tests/load/ (dự kiến)"]
     end
 
     ServerBin --> ServerCore
