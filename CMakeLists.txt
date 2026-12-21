@@ -88,6 +88,8 @@ add_library(eventora_server_core STATIC
     src/server/net/push.c
     src/server/net/pool.c
     src/server/net/sessions.c
+    src/server/service/credentials.c
+    src/server/storage/account_queries.c
     src/server/storage/database.c
     src/server/storage/users.c
     src/server/log/logger.c
