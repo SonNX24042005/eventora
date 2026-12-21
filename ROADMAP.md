@@ -64,7 +64,7 @@ flowchart TD
   - [x] `gd02-02` Cài đặt tầng lưu trữ bền vững (SQLite) theo `docs/DATABASE_SCHEMA.md` cho bảng người dùng (phiên đăng nhập chỉ giữ trong RAM).
   - [x] `gd02-03` **[2 điểm - trọng tâm]** Cài đặt chức năng **đăng ký và quản lý tài khoản** (kiểm tra định dạng, chống trùng tên, băm mật khẩu kèm `salt`, xem/cập nhật thông tin tài khoản).
   - [x] `gd02-04` **[2 điểm - trọng tâm]** Cài đặt chức năng **đăng nhập và quản lý phiên** theo máy trạng thái hữu hạn (FSM), chặn lệnh trái phép khi chưa xác thực, xử lý đăng xuất và tự động thu hồi phiên khi ngắt kết nối.
-  - [ ] `gd02-05` Viết unit test và kiểm thử tích hợp cho phân hệ xác thực, duy trì `coverage > 90%`.
+  - [x] `gd02-05` Viết unit test và kiểm thử tích hợp cho phân hệ xác thực, duy trì `coverage > 90%`.
 - **Kiểm tra kỷ luật tuần 2**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
 
 ---
