@@ -305,6 +305,8 @@ static const command_t commands[] = {
     {"CHANGE_PASSWORD", USER, change_password, 2, {"old_password", "new_password"}},
     {"SEND_FRIEND_REQUEST", USER, eventora_send_friend_request, 0, {"user_id", "username", "message"}},
     {"RESPOND_FRIEND_REQUEST", USER, eventora_respond_friend_request, 2, {"request_id", "action"}},
+    {"UNFRIEND", USER, eventora_unfriend, 0, {"user_id", "username"}},
+    {"GET_FRIENDS", USER, eventora_get_friends, 0, {"filter_status", "keyword", "page", "page_size"}},
     {"GET_FRIEND_REQUESTS", USER, eventora_get_friend_requests, 0, {"direction", "page", "page_size"}}
 };
 
@@ -342,7 +344,7 @@ static bool dispatch(call_t *c) {
                                                sizeof(cmd->keys) / sizeof(*cmd->keys), &unknown)) {
         return invalid(c, unknown);
     }
-    bool target_required = cmd->run == eventora_send_friend_request;
+    bool target_required = cmd->run == eventora_send_friend_request || cmd->run == eventora_unfriend;
     if (target_required) {
         bool has_id = eventora_frame_find_field(&c->request, "user_id") != NULL;
         bool has_name = eventora_frame_find_field(&c->request, "username") != NULL;
