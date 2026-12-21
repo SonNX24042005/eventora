@@ -50,9 +50,9 @@ flowchart TD
   - [x] `gd01-09` **[1 điểm]** Cài đặt module **ghi log hoạt động** an toàn đa luồng (`pthread_mutex_t`, ghi thời gian, `IP:Port`, tài khoản, lệnh và mã kết quả).
   - [x] `gd01-10` Khởi tạo **TCP server** trong `eventora_server` bằng `socket()`, `bind()` và `listen()`, sau đó dùng `accept()` để nhận kết nối từ client.
   - [x] `gd01-11` Khởi tạo **TCP client** trong `eventora_cli` bằng `socket()` và `connect()` để kết nối đến server tại địa chỉ mặc định `127.0.0.1:8888`.
-  - [ ] `gd01-12` Tích hợp **bộ xử lý truyền dòng** vào cả hai phía. Dùng bộ đệm riêng cho từng kết nối, tách các dòng đã nhận đủ, giữ phần còn dở và gửi đủ từng bản tin.
-  - [ ] `gd01-13` Cài đặt **lệnh `PING`** theo mục 4.2.1 của `docs/PROTOCOL_SPEC.md`. Client gửi `PING`, server trả `200|PONG` ngay cả khi client chưa đăng nhập.
-  - [ ] `gd01-14` **Kiểm thử tích hợp** bằng cách chạy `eventora_server` và `eventora_cli` qua TCP, nhập `PING` trên client và xác nhận client nhận đúng phản hồi `200|PONG` từ server.
+  - [x] `gd01-12` Tích hợp **bộ xử lý truyền dòng** vào cả hai phía. Dùng bộ đệm riêng cho từng kết nối, tách các dòng đã nhận đủ, giữ phần còn dở và gửi đủ từng bản tin.
+  - [x] `gd01-13` Cài đặt **lệnh `PING`** theo mục 4.2.1 của `docs/PROTOCOL_SPEC.md`. Client gửi `PING`, server trả `200|PONG` ngay cả khi client chưa đăng nhập.
+  - [x] `gd01-14` **Kiểm thử tích hợp** bằng cách chạy `eventora_server` và `eventora_cli` qua TCP, nhập `PING` trên client và xác nhận client nhận đúng phản hồi `200|PONG` từ server.
 - **Kiểm tra kỷ luật tuần 1**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
 
 ---
@@ -60,10 +60,10 @@ flowchart TD
 ### Giai đoạn 2 — tuần 2 (`17/11/2026` – `23/11/2026`): vào/ra socket server, tài khoản & quản lý phiên
 - **Mục tiêu điểm tính năng**: **+6 điểm** (lũy kế: **8/20**).
 - **Đầu việc cần hoàn thành**:
-  - [ ] `gd02-01` **[2 điểm - trọng tâm]** Cài đặt **cơ chế vào/ra socket trên server** sử dụng socket bất đồng bộ (`O_NONBLOCK`) kết hợp `poll()`/`epoll` và nhóm luồng xử lý (`thread pool`), bật `SO_REUSEADDR` và chặn `SIGPIPE`.
-  - [ ] `gd02-02` Cài đặt tầng lưu trữ bền vững (SQLite) theo `docs/DATABASE_SCHEMA.md` cho bảng người dùng (phiên đăng nhập chỉ giữ trong RAM).
-  - [ ] `gd02-03` **[2 điểm - trọng tâm]** Cài đặt chức năng **đăng ký và quản lý tài khoản** (kiểm tra định dạng, chống trùng tên, băm mật khẩu kèm `salt`, xem/cập nhật thông tin tài khoản).
-  - [ ] `gd02-04` **[2 điểm - trọng tâm]** Cài đặt chức năng **đăng nhập và quản lý phiên** theo máy trạng thái hữu hạn (FSM), chặn lệnh trái phép khi chưa xác thực, xử lý đăng xuất và tự động thu hồi phiên khi ngắt kết nối.
+  - [x] `gd02-01` **[2 điểm - trọng tâm]** Cài đặt **cơ chế vào/ra socket trên server** sử dụng socket bất đồng bộ (`O_NONBLOCK`) kết hợp `poll()`/`epoll` và nhóm luồng xử lý (`thread pool`), bật `SO_REUSEADDR` và chặn `SIGPIPE`.
+  - [x] `gd02-02` Cài đặt tầng lưu trữ bền vững (SQLite) theo `docs/DATABASE_SCHEMA.md` cho bảng người dùng (phiên đăng nhập chỉ giữ trong RAM).
+  - [x] `gd02-03` **[2 điểm - trọng tâm]** Cài đặt chức năng **đăng ký và quản lý tài khoản** (kiểm tra định dạng, chống trùng tên, băm mật khẩu kèm `salt`, xem/cập nhật thông tin tài khoản).
+  - [x] `gd02-04` **[2 điểm - trọng tâm]** Cài đặt chức năng **đăng nhập và quản lý phiên** theo máy trạng thái hữu hạn (FSM), chặn lệnh trái phép khi chưa xác thực, xử lý đăng xuất và tự động thu hồi phiên khi ngắt kết nối.
   - [ ] `gd02-05` Viết unit test và kiểm thử tích hợp cho phân hệ xác thực, duy trì `coverage > 90%`.
 - **Kiểm tra kỷ luật tuần 2**: `[ ]` Đạt ≥ 5 commit (cách nhau ≥ 30 phút) • `[ ]` Đủ cả 2 thành viên commit.
 
