@@ -1,6 +1,18 @@
 # Tài liệu tham khảo và ghi chú cá nhân
 knowledge/
 samer/
+/.codegraph/
+/mau.zip
+/docs/thuyet-trinh/
+
+# Trong output chỉ công khai báo cáo và slide dạng PDF
+/output/*
+!/output/pdf/
+!/output/slides/
+/output/pdf/*
+/output/slides/*
+!/output/pdf/Bao-cao-Eventora.pdf
+!/output/slides/Eventora-Nhom-3.pdf
 
 # Thư mục biên dịch và tệp đo độ bao phủ
 build/

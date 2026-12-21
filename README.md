@@ -2,6 +2,11 @@
 
 Ứng dụng quản lý sự kiện và kết nối bạn bè.
 
+## Tài liệu bảo vệ
+
+- [Báo cáo Eventora (PDF, 19 trang)](./output/pdf/Bao-cao-Eventora.pdf) trình bày kiến trúc, giao thức TCP, các tình huống sử dụng và kết quả kiểm thử.
+- [Slide thuyết trình nhóm 3 (PDF, 12 trang)](./output/slides/Eventora-Nhom-3.pdf) tóm tắt nội dung trình bày trong 10 phút.
+
 ## Chạy thử
 
 Xem [hướng dẫn chạy giao diện GTK 4 trên Linux và Windows qua WSL 2](./docs/RUN_UI.md). Sau khi biên dịch, chạy `./build/eventora_server` và `./build/eventora_ui` trong hai terminal riêng. Có thể mở thêm `./build/eventora_cli` để đối chiếu bản tin TCP.
