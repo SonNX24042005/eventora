@@ -1,8 +1,10 @@
 #include "eventora/client/client.h"
 #include "eventora/protocol/protocol.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 static void print_usage(void) {
     printf("Cách dùng: eventora_cli [--version | --help]\n");
@@ -29,10 +31,18 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    printf("Khung eventora_cli %s (%s) sẵn sàng (mặc định %s:%u)\n",
-           eventora_client_version(),
-           eventora_protocol_version(),
-           cfg.host,
-           (unsigned)cfg.port);
-    return 0;
+    int fd = eventora_client_connect(&cfg);
+    if (fd < 0) {
+        fprintf(stderr, "Không thể kết nối tới %s:%u (%s)\n",
+                cfg.host, (unsigned)cfg.port, strerror(errno));
+        return 1;
+    }
+    fprintf(stderr, "Đã kết nối TCP tới %s:%u. Nhập lệnh rồi nhấn Enter. QUIT để thoát.\n",
+            cfg.host, (unsigned)cfg.port);
+    bool ok = eventora_client_run_configured(&fd, &cfg, STDIN_FILENO, stdout);
+    if (!ok) {
+        perror("Lỗi trao đổi dữ liệu");
+    }
+    if (fd >= 0) close(fd);
+    return ok ? 0 : 1;
 }
