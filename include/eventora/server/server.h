@@ -29,4 +29,7 @@ int eventora_server_listen(const char *bind_addr, uint16_t port);
 /* Nhận một kết nối TCP không chặn. Bên gọi chịu trách nhiệm đóng socket mới. */
 int eventora_server_accept(int listen_fd);
 
+/* Vòng lặp poll sở hữu listener. Bên gọi quản lý signalfd stop_fd. */
+int eventora_server_run(int listener, int stop_fd, const eventora_server_config_t *cfg);
+
 #endif /* EVENTORA_SERVER_SERVER_H */
