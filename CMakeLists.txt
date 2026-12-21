@@ -92,6 +92,7 @@ eventora_enable_coverage(eventora_server_core)
 # 4. Thư viện lõi phía client (libeventora_client)
 add_library(eventora_client STATIC
     src/client/client.c
+    src/client/session.c
 )
 target_include_directories(eventora_client PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
