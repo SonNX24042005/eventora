@@ -7,6 +7,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* Trạng thái kết quả tách khung và giải mã bản tin theo dòng (FEAT-01) */
 typedef enum eventora_frame_status {
     EVENTORA_FRAME_OK = 0,
@@ -222,5 +226,9 @@ bool eventora_send_all_with_fn(const void *data,
                                void *ctx,
                                int *out_errno);
 bool eventora_send_all(int fd, const void *data, size_t len, int *out_errno);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* EVENTORA_PROTOCOL_PROTOCOL_H */
