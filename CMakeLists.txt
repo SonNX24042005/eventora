@@ -84,6 +84,10 @@ file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/schema.inc" CONTENT "${schema_
 add_library(eventora_server_core STATIC
     src/server/server_config.c
     src/server/net/listener.c
+    src/server/net/peer.c
+    src/server/net/push.c
+    src/server/net/pool.c
+    src/server/net/sessions.c
     src/server/storage/database.c
     src/server/storage/users.c
     src/server/log/logger.c
